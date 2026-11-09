@@ -18,10 +18,20 @@ class Settings(BaseSettings):
     neo4j_password: str
     neo4j_database: str = "neo4j"
 
-    # ZhipuAI LLM
+    # ZhipuAI LLM（DeepSeek 未配置 key 时的回退端点）
     zhipuai_api_key: str
-    zhipuai_model: str = "glm-4-flash-250414"
-    zhipuai_base_url: str = "https://open.bigmodel.cn/api/paas/v4"
+    zhipu_model: str = "glm-4-flash-250414"
+    zhipu_base_url: str = "https://open.bigmodel.cn/api/paas/v4"
+
+    # DeepSeek（默认主 LLM；api_key 留空则回退 ZhipuAI）
+    deepseek_api_key: str = ""
+    deepseek_base_url: str = "https://api.deepseek.com/v1"
+    deepseek_model: str = "deepseek-chat"
+
+    # 本地嵌入（OpenAI 兼容端点，如 Infinity bge-m3；base_url 留空则回退 DashScope）
+    embedding_base_url: str = ""
+    embedding_model: str = "BAAI/bge-m3"
+    embedding_api_key: str = "EMPTY"
 
     # Qwen / DashScope Embeddings
     qwen_api_key: str = ""

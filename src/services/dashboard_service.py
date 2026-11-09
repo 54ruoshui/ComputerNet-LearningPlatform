@@ -3,9 +3,8 @@
 """
 
 import structlog
-from openai import OpenAI
 
-from src.settings import get_settings
+from src.llm_factory import build_openai_client, get_default_llm_config
 from src.services.entity_service import EntityService
 
 logger = structlog.get_logger(__name__)
@@ -16,6 +15,8 @@ class DashboardService:
         self._driver = driver
         self._tracker = tracker
         self._quiz_service = quiz_service
+        self._llm_client = None
+        self._llm_model = None
         self._entity_service = EntityService(driver)
 
     # ==================== 数据聚合 ====================
@@ -172,14 +173,13 @@ class DashboardService:
     def generate_report(self, session_id: str) -> str | None:
         overview = self.get_overview(session_id)
         prompt = self._build_report_prompt(session_id, overview)
-        settings = get_settings()
         try:
-            client = OpenAI(
-                api_key=settings.zhipuai_api_key,
-                base_url=settings.zhipuai_base_url,
-            )
-            response = client.chat.completions.create(
-                model=settings.zhipuai_model,
+            if self._llm_client is None:
+                cfg = get_default_llm_config()
+                self._llm_client = build_openai_client(cfg)
+                self._llm_model = cfg.model
+            response = self._llm_client.chat.completions.create(
+                model=self._llm_model,
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0.3,
                 max_tokens=2048,

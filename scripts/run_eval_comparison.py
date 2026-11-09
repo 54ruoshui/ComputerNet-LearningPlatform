@@ -139,9 +139,9 @@ def coverage_score(answer: str, gt_entities: list, all_names: list):
 
 class BaselineRunner:
     def __init__(self, model: str = None):
-        settings = get_settings()
-        self._client = OpenAI(api_key=settings.zhipuai_api_key, base_url=settings.zhipuai_base_url)
-        self._model = model or settings.zhipuai_model
+        cfg = get_default_llm_config()
+        self._client = build_openai_client(cfg)
+        self._model = model or cfg.model
 
     @retry(
         stop=stop_after_attempt(3),
@@ -172,8 +172,8 @@ class BaselineRunner:
 
 class JudgeRunner:
     def __init__(self, model: str):
-        settings = get_settings()
-        self._client = OpenAI(api_key=settings.zhipuai_api_key, base_url=settings.zhipuai_base_url)
+        cfg = get_default_llm_config()
+        self._client = build_openai_client(cfg)
         self._model = model
 
     def judge(self, question: str, ans_sys: str, ans_base: str, swap: bool) -> dict:

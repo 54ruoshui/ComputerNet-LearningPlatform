@@ -8,9 +8,8 @@ import uuid
 from typing import Dict, List, Optional
 
 import structlog
-from openai import OpenAI
 
-from src.settings import get_settings
+from src.llm_factory import build_openai_client, get_default_llm_config
 
 logger = structlog.get_logger(__name__)
 
@@ -22,12 +21,9 @@ class ExamService:
     def __init__(self, driver, tracker=None):
         self._driver = driver
         self._tracker = tracker
-        settings = get_settings()
-        self._llm_client = OpenAI(
-            api_key=settings.zhipuai_api_key,
-            base_url=settings.zhipuai_base_url,
-        )
-        self._llm_model = settings.zhipuai_model
+        cfg = get_default_llm_config()
+        self._llm_client = build_openai_client(cfg)
+        self._llm_model = cfg.model
 
     # ==================== 试卷管理 ====================
 

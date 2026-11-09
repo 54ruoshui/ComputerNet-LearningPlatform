@@ -301,12 +301,12 @@ class TestReport:
         fake_response = MagicMock()
         fake_response.choices = [MagicMock()]
         fake_response.choices[0].message.content = "```markdown\n# 用户试用评估报告\n正文\n```"
-        with patch("src.services.trial_service.OpenAI") as mock_openai:
-            mock_openai.return_value.chat.completions.create.return_value = fake_response
+        with patch("src.services.trial_service.build_openai_client") as mock_build:
+            mock_build.return_value.chat.completions.create.return_value = fake_response
             report = service.generate_report(trial_id)
 
         assert report == "# 用户试用评估报告\n正文"
-        prompt = mock_openai.return_value.chat.completions.create.call_args.kwargs[
+        prompt = mock_build.return_value.chat.completions.create.call_args.kwargs[
             "messages"
         ][0]["content"]
         assert "用户试用评估报告" in prompt
@@ -314,5 +314,8 @@ class TestReport:
 
     def test_generate_report_returns_none_on_error(self, service):
         trial_id, _ = complete_trial(service, service._tracker)
-        with patch("src.services.trial_service.OpenAI", side_effect=Exception("boom")):
+        with patch(
+            "src.services.trial_service.build_openai_client",
+            side_effect=Exception("boom"),
+        ):
             assert service.generate_report(trial_id) is None

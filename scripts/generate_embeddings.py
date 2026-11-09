@@ -3,10 +3,12 @@
 为 Neo4j 中已有 Entity 节点生成向量嵌入
 
 使用方法：
-    python scripts/generate_embeddings.py
+    python scripts/generate_embeddings.py                 # 只处理无向量的实体
     python scripts/generate_embeddings.py --batch-size 10
+    python scripts/generate_embeddings.py --force         # 全量重算（切换嵌入模型后必须）
 """
 
+import argparse
 import os
 import sys
 import logging
@@ -46,12 +48,13 @@ def create_vector_index(driver):
             logger.warning(f"创建向量索引失败（可能已存在）: {e}")
 
 
-def get_entities_without_embedding(driver):
-    """获取没有 embedding 的 Entity 节点"""
+def get_pending_entities(driver, force: bool):
+    """获取待处理 Entity 节点：force=True 全量，否则仅无向量的"""
+    where = "" if force else "WHERE e.embedding IS NULL"
     with driver.session() as session:
-        result = session.run("""
+        result = session.run(f"""
             MATCH (e:Entity)
-            WHERE e.embedding IS NULL
+            {where}
             RETURN e.name as name, e.name_en as name_en, e.description as description, e.entity_type as entity_type
         """)
         entities = []
@@ -94,10 +97,18 @@ def write_embeddings(driver, embeddings_data):
 def main():
     from src.embedding_manager import EmbeddingManager
 
+    parser = argparse.ArgumentParser(description="为 Entity 节点生成向量嵌入")
+    parser.add_argument(
+        "--force", action="store_true",
+        help="全量重算（含已有向量的实体）；切换嵌入模型后必须，否则旧向量被跳过",
+    )
+    parser.add_argument("--batch-size", type=int, default=10, help="每次写入 Neo4j 的批次大小")
+    args = parser.parse_args()
+
     # 初始化
     embedding_mgr = EmbeddingManager()
     if not embedding_mgr.ready:
-        logger.error("Embedding 服务不可用，请检查 QWEN_API_KEY 配置")
+        logger.error("Embedding 服务不可用，请检查 EMBEDDING_BASE_URL 或 QWEN_API_KEY 配置")
         return
 
     neo4j_uri = os.getenv("NEO4J_URI", "bolt://localhost:7687")
@@ -108,21 +119,24 @@ def main():
     try:
         # 统计
         total, with_emb = count_entities(driver)
-        logger.info(f"Entity 总数: {total}, 已有向量: {with_emb}, 待生成: {total - with_emb}")
+        if args.force:
+            logger.info(f"Entity 总数: {total}, 已有向量: {with_emb}, --force 全量重算")
+        else:
+            logger.info(f"Entity 总数: {total}, 已有向量: {with_emb}, 待生成: {total - with_emb}")
 
-        if total - with_emb == 0:
-            logger.info("所有实体已有向量，无需生成")
+        if not args.force and total - with_emb == 0:
+            logger.info("所有实体已有向量，无需生成（切换嵌入模型后请加 --force 全量重算）")
             return
 
         # 创建索引
         create_vector_index(driver)
 
         # 获取待处理实体
-        entities = get_entities_without_embedding(driver)
+        entities = get_pending_entities(driver, force=args.force)
         logger.info(f"获取到 {len(entities)} 个待处理实体")
 
         # 生成向量
-        batch_size = 10
+        batch_size = args.batch_size
         all_data = []
         for i in range(0, len(entities), batch_size):
             batch = entities[i:i + batch_size]

@@ -13,7 +13,6 @@ import time
 from typing import AsyncGenerator
 
 import structlog
-from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage, AIMessage, ToolMessage, SystemMessage
 from langchain_core.tools import tool
 from langgraph.prebuilt import create_react_agent
@@ -25,6 +24,7 @@ from neo4j import GraphDatabase
 
 from src.exceptions import ConnectionError_, LLMError
 from src.langchain_config import LangGraphRAGConfig
+from src.llm_factory import LLMEndpointConfig, build_chat_openai, get_default_llm_config
 from src.logging_config import session_id_var
 from src.embedding_manager import EmbeddingManager
 from src.keyword_extractor import KeywordExtractor
@@ -135,21 +135,19 @@ class GraphRAGAgent:
                 cause=e,
             ) from e
 
-        # LLM — ZhipuAI via OpenAI-compatible endpoint
+        # LLM — 默认端点经工厂解析（DeepSeek 优先，回退 ZhipuAI）
+        self.llm_config: LLMEndpointConfig = get_default_llm_config()
         try:
-            self.llm = ChatOpenAI(
-                base_url=self.config.zhipu_base_url,
-                api_key=self.config.zhipuai_api_key,
-                model=self.config.zhipu_model,
+            self.llm = build_chat_openai(
+                self.llm_config,
                 temperature=self.config.temperature,
                 max_tokens=self.config.max_tokens,
                 streaming=True,
-                max_retries=6,
             )
         except Exception as e:
             raise LLMError(
                 "LLM 初始化失败",
-                detail=f"model={self.config.zhipu_model}",
+                detail=f"model={self.llm_config.model}",
                 cause=e,
             ) from e
 
@@ -257,7 +255,7 @@ class GraphRAGAgent:
             return None
         logger.warning(
             "模型本轮未发起任何工具调用，已触发预检索兜底",
-            model=self.config.zhipu_model,
+            model=self.llm_config.model,
             session_id=session_id,
         )
         return {"context": context, "graph_data": graph_data}

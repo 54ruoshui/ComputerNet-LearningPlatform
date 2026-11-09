@@ -23,6 +23,7 @@ def embedding_mgr():
         mgr = EmbeddingManager.__new__(EmbeddingManager)
         mgr.model_name = "text-embedding-v3"
         mgr.dimension = 1024
+        mgr._backend = "dashscope"
         mgr._ready = True
         mgr._text_embedding = MagicMock()
         return mgr

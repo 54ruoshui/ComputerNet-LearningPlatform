@@ -1,13 +1,13 @@
 """
 LLM 关键词提取器
-使用 Qwen + with_structured_output，从用户问题中提取核心关键词。
+with_structured_output 从用户问题中提取核心关键词；默认跟随主 LLM 端点（DeepSeek/ZhipuAI），
+也可注入自定义 LLM（用户自配模型时与主 Agent 同端点）。
 """
 
 import structlog
-from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
 
-from src.settings import get_settings
+from src.llm_factory import build_chat_openai, get_default_llm_config
 
 logger = structlog.get_logger(__name__)
 
@@ -24,14 +24,8 @@ class KeywordExtractor:
         if llm is not None:
             self._llm = llm
         else:
-            settings = get_settings()
-            api_key = settings.qwen_api_key or settings.dashscope_api_key
-            self._llm = ChatOpenAI(
-                base_url=settings.dashscope_base_url,
-                api_key=api_key,
-                model=settings.qwen_chat_model,
-                temperature=0,
-                max_tokens=100,
+            self._llm = build_chat_openai(
+                get_default_llm_config(), temperature=0, max_tokens=100,
             )
         self._extractor = self._llm.with_structured_output(KeywordsOutput)
 
@@ -43,8 +37,8 @@ class KeywordExtractor:
             ])
             if result.keywords:
                 kw_str = " ".join(result.keywords)
-                logger.info("Qwen 提取关键词", question=question, keywords=kw_str)
+                logger.info("提取关键词", question=question, keywords=kw_str)
                 return kw_str
         except Exception as e:
-            logger.warning("Qwen 关键词提取失败，fallback 原始问题", error=str(e))
+            logger.warning("关键词提取失败，fallback 原始问题", error=str(e))
         return question

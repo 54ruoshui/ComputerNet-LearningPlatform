@@ -11,10 +11,9 @@ import re
 from typing import List, Optional
 
 import structlog
-from langchain_openai import ChatOpenAI
 
 from src.exceptions import LLMError
-from src.settings import get_settings
+from src.llm_factory import build_chat_openai, get_default_llm_config
 from src.services.entity_service import EntityService
 
 logger = structlog.get_logger(__name__)
@@ -36,13 +35,8 @@ class QuestionGenerator:
     def __init__(self, driver, llm=None):
         self._driver = driver
         self._entity_service = EntityService(driver)
-        settings = get_settings()
-        self._llm = llm or ChatOpenAI(
-            base_url=settings.zhipuai_base_url,
-            api_key=settings.zhipuai_api_key,
-            model=settings.zhipuai_model,
-            temperature=0.7,
-            max_tokens=4096,
+        self._llm = llm or build_chat_openai(
+            get_default_llm_config(), temperature=0.7, max_tokens=4096,
         )
 
     def _pick_seeds(self, layer: Optional[str], seed_entities: Optional[List[str]],

@@ -55,7 +55,8 @@ def mock_stats_service():
 def agent_with_mocks(mock_entity_retriever, mock_stats_service):
     """创建 GraphRAGAgent，mock 所有外部依赖"""
     with patch("src.graphrag_agent.GraphDatabase") as mock_gdb, \
-         patch("src.graphrag_agent.ChatOpenAI") as mock_llm_cls, \
+         patch("src.graphrag_agent.build_chat_openai") as mock_llm_cls, \
+         patch("src.graphrag_agent.get_default_llm_config"), \
          patch("src.graphrag_agent.create_react_agent") as mock_create, \
          patch("src.graphrag_agent.LangGraphRAGConfig") as mock_config_cls, \
          patch("src.graphrag_agent.EmbeddingManager"), \
@@ -88,6 +89,7 @@ def agent_with_mocks(mock_entity_retriever, mock_stats_service):
         agent.config = config
         agent.driver = driver
         agent.llm = MagicMock()
+        agent.llm_config = MagicMock()
         agent._entity_retriever = mock_entity_retriever
         agent._stats_service = mock_stats_service
         agent.checkpointer = MagicMock()

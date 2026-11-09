@@ -9,9 +9,8 @@ import uuid
 from typing import Dict, List, Optional
 
 import structlog
-from openai import OpenAI
 
-from src.settings import get_settings
+from src.llm_factory import build_openai_client, get_default_llm_config
 
 logger = structlog.get_logger(__name__)
 
@@ -28,6 +27,8 @@ class TrialService:
     def __init__(self, driver, tracker):
         self._driver = driver
         self._tracker = tracker
+        self._llm_client = None
+        self._llm_model = None
 
     # ==================== 批次管理 ====================
 
@@ -378,14 +379,13 @@ class TrialService:
     def generate_report(self, trial_id: str) -> Optional[str]:
         analysis = self.get_analysis(trial_id)
         prompt = self._build_report_prompt(analysis)
-        settings = get_settings()
         try:
-            client = OpenAI(
-                api_key=settings.zhipuai_api_key,
-                base_url=settings.zhipuai_base_url,
-            )
-            response = client.chat.completions.create(
-                model=settings.zhipuai_model,
+            if self._llm_client is None:
+                cfg = get_default_llm_config()
+                self._llm_client = build_openai_client(cfg)
+                self._llm_model = cfg.model
+            response = self._llm_client.chat.completions.create(
+                model=self._llm_model,
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0.3,
                 max_tokens=2048,
