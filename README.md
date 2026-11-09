@@ -27,9 +27,9 @@
 | 后端 | FastAPI + Uvicorn |
 | AI 框架 | LangGraph + LangChain |
 | 图数据库 | Neo4j |
-| LLM | 智谱AI GLM-4-Flash（主模型）|
-| 关键词提取 | Qwen-Turbo（with_structured_output）|
-| Embeddings | Qwen text-embedding-v3（1024 维）|
+| LLM | DeepSeek（默认，`DEEPSEEK_API_KEY` 未配置回退智谱 GLM-4-Flash）|
+| 关键词提取 | 随主 LLM 端点（with_structured_output）|
+| Embeddings | 双后端：本地 Infinity bge-m3（`EMBEDDING_BASE_URL`）或 Qwen text-embedding-v3（1024 维）|
 | 配置管理 | pydantic-settings |
 | 日志 | structlog |
 | 重试 | tenacity |
@@ -58,29 +58,40 @@
    ```
 
 3. **获取 API Key**
-   - 智谱AI：[open.bigmodel.cn](https://open.bigmodel.cn) 注册获取
-   - 通义千问：[DashScope 控制台](https://dashscope.console.aliyun.com/) 注册获取
+   - DeepSeek（默认主 LLM，可选）：[platform.deepseek.com](https://platform.deepseek.com) 注册获取
+   - 智谱AI（DeepSeek 未配置时的回退端点，必填）：[open.bigmodel.cn](https://open.bigmodel.cn) 注册获取
+   - 通义千问（DashScope embeddings 回退端点）：[DashScope 控制台](https://dashscope.console.aliyun.com/) 注册获取
 
 4. **配置环境变量**
 
-   创建 `.env` 文件：
+   创建 `.env` 文件（完整模板见 `.env.example`）：
    ```bash
    # Neo4j（必填）
    NEO4J_URI=bolt://localhost:7687
    NEO4J_USER=neo4j
    NEO4J_PASSWORD=your-password
 
-   # 智谱AI LLM（必填）
-   ZHIPUAI_API_KEY=sk-your-api-key
-   ZHIPUAI_MODEL=glm-4-flash
+   # DeepSeek LLM（可选；配置后成为默认主 LLM，未配置回退智谱）
+   DEEPSEEK_API_KEY=sk-your-deepseek-key
+   # DEEPSEEK_BASE_URL=https://api.deepseek.com/v1
+   # DEEPSEEK_MODEL=deepseek-chat
 
-   # Qwen API（语义检索和关键词提取必需，二选一）
+   # 智谱AI LLM（必填；DeepSeek 未配置时即为主端点）
+   ZHIPUAI_API_KEY=sk-your-api-key
+   ZHIPU_MODEL=glm-4-flash-250414
+
+   # 本地嵌入端点（可选；配置后语义检索走 OpenAI 兼容端点，如 Infinity bge-m3。
+   # ⚠️ 切换后必须 python scripts/generate_embeddings.py --force 全量重算，见下方 runbook）
+   # EMBEDDING_BASE_URL=http://localhost:9998/v1
+   # EMBEDDING_MODEL=BAAI/bge-m3
+   # EMBEDDING_API_KEY=EMPTY
+
+   # Qwen API（DashScope embeddings 回退端点，二选一）
    QWEN_API_KEY=sk-your-api-key
    # DASHSCOPE_API_KEY=sk-your-api-key
 
    # Qwen 模型（可选）
    QWEN_EMBEDDING_MODEL=text-embedding-v3
-   QWEN_CHAT_MODEL=qwen-turbo
 
    # Web（可选）
    WEB_HOST=0.0.0.0
@@ -101,6 +112,24 @@
    # 快速启动（可选，跳过初始化延迟到首次查询）
    FAST_START=false
    ```
+
+   **LLM 端点解析**：`DEEPSEEK_API_KEY` 非空 → 全部 LLM 调用（问答 Agent、关键词提取、
+   习题生成、考试/学情/试用报告、评测脚本）走 DeepSeek；否则回退智谱 `glm-4-flash-250414`。
+   注意关键词提取随主端点（不再单独走 Qwen），DeepSeek 按量计费时检索成本会上升。
+
+   **嵌入双后端**：`EMBEDDING_BASE_URL` 留空走 DashScope `text-embedding-v3`；配置后走
+   OpenAI 兼容端点（推荐 Infinity 本地部署 `BAAI/bge-m3`，1024 维与现库一致，Neo4j 向量
+   索引无需重建）。两侧维度恒为 1024，维度不符的返回会被整片丢弃、绝不写错维度向量入库。
+
+   **切换到本地 bge-m3 的 runbook（顺序关键）**：
+   1. 启动 Infinity：`infinity_emb v2 --model-id BAAI/bge-m3 --port 9998`
+   2. `.env` 设 `EMBEDDING_BASE_URL=http://localhost:9998/v1`
+   3. 停应用
+   4. `python scripts/generate_embeddings.py --force` 全量重算存量向量
+   5. 启动应用
+
+   必须一气呵成：env 已切而旧 DashScope 向量未重算期间，查询侧 bge 向量与库内旧向量跨模型
+   计算余弦相似度无意义，检索会静默劣化且不报错。
 
 5. **启动 Neo4j**
 
@@ -218,6 +247,9 @@ aigc/
 | `/api/sessions/new` | POST | 创建会话（已登录则同时记入账号）|
 | `/api/sessions/{id}/history` | GET | 会话聊天历史 |
 | `/api/sessions/{id}` | DELETE | 删除会话 |
+| `/api/settings/llm` | GET | 模型设置（当前生效端点打码回显 + provider preset 列表）|
+| `/api/settings/llm` | PUT | 保存自配端点（`{provider, api_key, model?, base_url?}`，1-token 真实验证，失败 400；登录用户存账号维度、游客存浏览器维度）|
+| `/api/settings/llm` | DELETE | 恢复服务器默认端点 |
 
 ### 账号（可选登录，游客照常使用）
 
