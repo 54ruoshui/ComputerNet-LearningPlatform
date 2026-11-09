@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from src.logging_config import session_id_var
 from web import deps
 from web.concurrency import get_gate
-from web.deps import get_langgraph_engine
+from web.deps import get_langgraph_engine, resolve_engine
 from web.schemas import QueryRequest
 from web.session_access import (
     bind_session,
@@ -43,7 +43,7 @@ def _prepare_session(req: QueryRequest, request: Request, engine) -> None:
 
 
 @router.post("/query")
-def query(req: QueryRequest, request: Request, engine=Depends(get_langgraph_engine)):
+def query(req: QueryRequest, request: Request, engine=Depends(resolve_engine)):
     try:
         _prepare_session(req, request, engine)
 
@@ -95,7 +95,7 @@ def query(req: QueryRequest, request: Request, engine=Depends(get_langgraph_engi
 
 
 @router.post("/query/stream")
-async def query_stream(req: QueryRequest, request: Request, engine=Depends(get_langgraph_engine)):
+async def query_stream(req: QueryRequest, request: Request, engine=Depends(resolve_engine)):
     """流式查询：SSE 逐 token 推送 + 工具状态 + 图谱数据"""
     _prepare_session(req, request, engine)
 

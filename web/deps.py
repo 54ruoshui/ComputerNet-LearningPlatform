@@ -4,6 +4,7 @@
 init_* 初始化函数与 get_* FastAPI 依赖（懒初始化 + double-checked locking）。
 """
 
+import hashlib
 import os
 import secrets
 import threading
@@ -30,6 +31,11 @@ dashboard_service = None
 question_generator = None
 trial_service = None
 auth_service = None
+
+# 用户/访客自配 LLM 端点 → 专属 Agent 实例（key = sha256(base_url|api_key|model)），
+# 与默认引擎共享 Neo4j driver 与 EmbeddingManager；FIFO 容量上限防内存膨胀
+_engines_by_config: dict = {}
+ENGINES_CACHE_CAP = 8
 
 _init_lock = threading.Lock()
 
@@ -226,6 +232,64 @@ def get_langgraph_engine():
     return langgraph_engine
 
 
+def resolve_engine(request: Request):
+    """查询链路依赖：用户/访客自配 LLM 端点优先（按配置缓存 Agent），否则默认引擎。
+
+    归属与 settings 路由一致：登录用户 > 访客 cookie。
+    """
+    cfg_row = _resolve_llm_config_row(request)
+    if cfg_row is None:
+        return get_langgraph_engine()
+
+    from src.llm_factory import LLMEndpointConfig
+    cfg = LLMEndpointConfig(
+        base_url=cfg_row["base_url"], api_key=cfg_row["api_key"],
+        model=cfg_row["model"], label=cfg_row["provider"],
+    )
+    key = hashlib.sha256(
+        f"{cfg.base_url}|{cfg.api_key}|{cfg.model}".encode()
+    ).hexdigest()
+
+    with _init_lock:
+        engine = _engines_by_config.get(key)
+        if engine is None:
+            if not langgraph_engine:
+                return get_langgraph_engine()  # 无默认引擎则走 503 报错路径
+            from src.graphrag_agent import GraphRAGAgent
+            logger.info(
+                "构建自定义 LLM 引擎", provider=cfg_row["provider"], model=cfg.model,
+                cached=len(_engines_by_config),
+            )
+            engine = GraphRAGAgent(
+                driver=langgraph_engine.driver,
+                embedding_mgr=langgraph_engine._embedding_mgr,
+                llm_config=cfg,
+            )
+            _engines_by_config[key] = engine
+            while len(_engines_by_config) > ENGINES_CACHE_CAP:
+                oldest_key = next(iter(_engines_by_config))
+                evicted = _engines_by_config.pop(oldest_key)
+                try:
+                    evicted.close()  # 共享 driver 不在此关闭（_owns_driver=False）
+                except Exception:
+                    pass
+        return engine
+
+
+def _resolve_llm_config_row(request: Request) -> dict | None:
+    """当前请求生效的自配端点行；未配置或存储不可用返回 None（走默认引擎）"""
+    tracker = _get_tracker()
+    if not tracker:
+        return None
+    user = resolve_user(request)
+    if user:
+        return tracker.get_llm_config("user", str(user["id"]))
+    visitor = request.scope.get("aigc_visitor") or request.cookies.get("aigc_visitor")
+    if visitor:
+        return tracker.get_llm_config("visitor", visitor)
+    return None
+
+
 def get_mastery_service():
     """不懒初始化，可能返回 None；可用性判断由各路由自定 503 文案。"""
     return mastery_service
@@ -314,6 +378,13 @@ def get_image_generator():
 
 def shutdown():
     logger.info("正在清理资源...")
+    for engine in list(_engines_by_config.values()):
+        if hasattr(engine, 'close'):
+            try:
+                engine.close()
+            except Exception:
+                pass
+    _engines_by_config.clear()
     for component in [mastery_service, auth_service, langgraph_engine]:
         if component and hasattr(component, 'close'):
             try:

@@ -113,6 +113,16 @@ def _reset_rate_limiter():
     _rate_limiter._buckets.clear()
 
 
+@pytest.fixture(autouse=True)
+def _reset_engine_cache():
+    """每个测试前后清空自定义 LLM 引擎缓存，避免 mock 引擎泄漏到其他用例"""
+    from web import deps as deps_mod
+
+    deps_mod._engines_by_config.clear()
+    yield
+    deps_mod._engines_by_config.clear()
+
+
 @pytest.fixture
 def client_with_tracker(mock_engine, tmp_path):
     """注入带真实 MasteryTracker 的 MasteryService，测反馈端点正向路径"""

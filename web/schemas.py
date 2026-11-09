@@ -32,6 +32,14 @@ class SessionClaimRequest(BaseModel):
     session_id: str = Field(..., min_length=1, max_length=64)
 
 
+class LLMSettingsRequest(BaseModel):
+    provider: Literal["deepseek", "zhipu", "qwen", "moonshot", "custom"]
+    api_key: str = Field(..., min_length=8, max_length=256)
+    # 留空用 preset 默认；custom 时 model/base_url 必填（路由层校验）
+    model: str = Field(default="", max_length=128)
+    base_url: str = Field(default="", max_length=512)
+
+
 class ExportRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=500, description="导出查询")
 

@@ -119,24 +119,36 @@ def make_tools(entity_retriever: EntityRetriever, stats_service: GraphStatsServi
 class GraphRAGAgent:
     """基于 LangGraph ReAct Agent 的 GraphRAG 查询引擎，支持多工具调用和会话记忆"""
 
-    def __init__(self, config: LangGraphRAGConfig | None = None):
+    def __init__(
+        self,
+        config: LangGraphRAGConfig | None = None,
+        *,
+        driver=None,
+        embedding_mgr: EmbeddingManager | None = None,
+        llm_config: LLMEndpointConfig | None = None,
+    ):
         self.config = config or LangGraphRAGConfig()
 
-        # Neo4j driver
-        try:
-            self.driver = GraphDatabase.driver(
-                self.config.neo4j_uri,
-                auth=(self.config.neo4j_user, self.config.neo4j_password)
-            )
-        except Exception as e:
-            raise ConnectionError_(
-                "Neo4j 连接失败",
-                detail=f"uri={self.config.neo4j_uri}",
-                cause=e,
-            ) from e
+        # Neo4j driver（可注入共享实例，注入方持有所有权）
+        if driver is not None:
+            self.driver = driver
+            self._owns_driver = False
+        else:
+            try:
+                self.driver = GraphDatabase.driver(
+                    self.config.neo4j_uri,
+                    auth=(self.config.neo4j_user, self.config.neo4j_password)
+                )
+            except Exception as e:
+                raise ConnectionError_(
+                    "Neo4j 连接失败",
+                    detail=f"uri={self.config.neo4j_uri}",
+                    cause=e,
+                ) from e
+            self._owns_driver = True
 
-        # LLM — 默认端点经工厂解析（DeepSeek 优先，回退 ZhipuAI）
-        self.llm_config: LLMEndpointConfig = get_default_llm_config()
+        # LLM — 自定义端点（用户自配模型）或默认端点（DeepSeek 优先，回退 ZhipuAI）
+        self.llm_config: LLMEndpointConfig = llm_config or get_default_llm_config()
         try:
             self.llm = build_chat_openai(
                 self.llm_config,
@@ -151,9 +163,14 @@ class GraphRAGAgent:
                 cause=e,
             ) from e
 
-        # 服务层（直接创建，共享 driver）
-        embedding_mgr = EmbeddingManager()
-        keyword_extractor = KeywordExtractor()
+        # 服务层（直接创建，Neo4j driver / EmbeddingManager 可共享注入）
+        self._embedding_mgr = embedding_mgr or EmbeddingManager()
+        if llm_config is not None:
+            keyword_extractor = KeywordExtractor(llm=build_chat_openai(
+                llm_config, temperature=0, max_tokens=100,
+            ))
+        else:
+            keyword_extractor = KeywordExtractor()
         self._stats_service = GraphStatsService(driver=self.driver)
         self._viz_service = GraphVisualizationService(
             driver=self.driver,
@@ -161,7 +178,7 @@ class GraphRAGAgent:
         )
         self._entity_retriever = EntityRetriever(
             driver=self.driver,
-            embedding_mgr=embedding_mgr,
+            embedding_mgr=self._embedding_mgr,
             keyword_extractor=keyword_extractor,
             max_entities=self.config.max_entities,
             viz_service=self._viz_service,
@@ -544,8 +561,8 @@ class GraphRAGAgent:
         return self._stats_service
 
     def close(self):
-        if self.driver:
+        if self._owns_driver and self.driver:
             self.driver.close()
         if self._db_conn:
             self._db_conn.close()
-            logger.info("已关闭 Neo4j 及 SQLite 连接")
+            logger.info("已关闭 SQLite 连接" if not self._owns_driver else "已关闭 Neo4j 及 SQLite 连接")

@@ -88,6 +88,7 @@ def agent_with_mocks(mock_entity_retriever, mock_stats_service):
         agent = GraphRAGAgent.__new__(GraphRAGAgent)
         agent.config = config
         agent.driver = driver
+        agent._owns_driver = True
         agent.llm = MagicMock()
         agent.llm_config = MagicMock()
         agent._entity_retriever = mock_entity_retriever
@@ -507,6 +508,12 @@ class TestClose:
         agent = agent_with_mocks
         agent.close()
         agent.driver.close.assert_called_once()
+
+    def test_shared_driver_not_closed(self, agent_with_mocks):
+        agent = agent_with_mocks
+        agent._owns_driver = False
+        agent.close()
+        agent.driver.close.assert_not_called()
 
 
 # ---------- make_tools 工厂 ----------

@@ -88,6 +88,7 @@ class MasteryTracker:
             self._init_trial_tables()
             self._init_quiz_tables()
             self._init_session_owners_table()
+            self._init_llm_config_table()
 
     def _init_session_owners_table(self):
         # NOTE: called from _init_tables() which already holds self._lock
@@ -101,6 +102,22 @@ class MasteryTracker:
         self.conn.execute("""
             CREATE INDEX IF NOT EXISTS idx_session_owners_visitor
             ON session_owners(visitor_id)
+        """)
+
+    def _init_llm_config_table(self):
+        # NOTE: called from _init_tables() which already holds self._lock
+        # API key 明文存储（与 .env 同级信任域），GET 接口只回掩码
+        self.conn.execute("""
+            CREATE TABLE IF NOT EXISTS llm_configs (
+                owner_type TEXT NOT NULL,
+                owner_id   TEXT NOT NULL,
+                provider   TEXT NOT NULL,
+                model      TEXT NOT NULL,
+                base_url   TEXT NOT NULL,
+                api_key    TEXT NOT NULL,
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+                PRIMARY KEY (owner_type, owner_id)
+            )
         """)
 
     def _init_exam_tables(self):
@@ -1518,6 +1535,48 @@ class MasteryTracker:
         with self._lock:
             self.conn.execute("DELETE FROM session_owners WHERE session_id = ?", (session_id,))
             self.conn.commit()
+
+    # ==================== 用户自配 LLM 端点（模型设置） ====================
+
+    def get_llm_config(self, owner_type: str, owner_id: str) -> Optional[dict]:
+        with self._lock:
+            row = self.conn.execute(
+                """SELECT provider, model, base_url, api_key, updated_at
+                   FROM llm_configs WHERE owner_type = ? AND owner_id = ?""",
+                (owner_type, owner_id),
+            ).fetchone()
+        if not row:
+            return None
+        return {
+            "provider": row[0], "model": row[1], "base_url": row[2],
+            "api_key": row[3], "updated_at": row[4],
+        }
+
+    def set_llm_config(self, owner_type: str, owner_id: str,
+                       provider: str, model: str, base_url: str, api_key: str):
+        with self._lock:
+            self.conn.execute(
+                """INSERT INTO llm_configs
+                       (owner_type, owner_id, provider, model, base_url, api_key, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
+                   ON CONFLICT(owner_type, owner_id) DO UPDATE SET
+                       provider = excluded.provider,
+                       model = excluded.model,
+                       base_url = excluded.base_url,
+                       api_key = excluded.api_key,
+                       updated_at = excluded.updated_at""",
+                (owner_type, owner_id, provider, model, base_url, api_key),
+            )
+            self.conn.commit()
+
+    def clear_llm_config(self, owner_type: str, owner_id: str) -> bool:
+        with self._lock:
+            cur = self.conn.execute(
+                "DELETE FROM llm_configs WHERE owner_type = ? AND owner_id = ?",
+                (owner_type, owner_id),
+            )
+            self.conn.commit()
+        return cur.rowcount > 0
 
     def get_participant_by_session(self, session_id: str) -> Optional[dict]:
         """按已绑定的学习会话查被试（用于 join 时检测会话是否已被其他被试占用）"""
