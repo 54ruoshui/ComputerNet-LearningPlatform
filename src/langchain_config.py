@@ -15,8 +15,8 @@ class LangGraphRAGConfig:
         self.neo4j_user = s.neo4j_user
         self.neo4j_password = s.neo4j_password
         self.zhipuai_api_key = s.zhipuai_api_key
-        self.zhipu_model = s.zhipuai_model
-        self.zhipu_base_url = s.zhipuai_base_url
+        self.zhipu_model = s.zhipu_model
+        self.zhipu_base_url = s.zhipu_base_url
         self.max_entities = s.max_entities
         self.max_context_tokens = s.max_context_tokens
         self.max_messages_before_summary = s.max_messages_before_summary

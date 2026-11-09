@@ -226,3 +226,21 @@ class TestExtraFields:
         with patch.dict(os.environ, env, clear=True):
             s = Settings()
             assert not hasattr(s, "unknown_var")
+
+
+# ---------- LangGraphRAGConfig 兼容层（真实 Settings 字段映射，防属性名漂移） ----------
+
+class TestLangGraphRAGConfig:
+
+    def test_maps_settings_fields(self):
+        from src.langchain_config import LangGraphRAGConfig
+
+        env = {"NEO4J_PASSWORD": "pw", "ZHIPUAI_API_KEY": "key"}
+        with patch.dict(os.environ, env, clear=True):
+            s = Settings()
+            cfg = LangGraphRAGConfig()
+        assert cfg.zhipuai_api_key == s.zhipuai_api_key
+        assert cfg.zhipu_model == s.zhipu_model
+        assert cfg.zhipu_base_url == s.zhipu_base_url
+        assert cfg.temperature == s.temperature
+        assert cfg.max_tokens == s.max_tokens
