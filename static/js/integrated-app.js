@@ -1201,7 +1201,7 @@ function renderKnowledgeDirectory() {
     if (!container || !knowledgeLoaded) return;
 
     container.innerHTML = '';
-    var layerOrder = ['物理层', '数据链路层', '网络层', '运输层', '应用层'];
+    var layerOrder = ['物理层', '数据链路层', '网络层', '运输层', '应用层', '网络安全'];
 
     layerOrder.forEach(function(layerName) {
         var entities = allEntities[layerName] || [];

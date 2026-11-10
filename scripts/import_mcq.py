@@ -25,7 +25,7 @@ load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
-VALID_LAYERS = {"物理层", "数据链路层", "网络层", "传输层", "应用层"}
+VALID_LAYERS = {"物理层", "数据链路层", "网络层", "传输层", "应用层", "网络安全"}
 VALID_DIFFICULTIES = {"basic", "medium", "hard"}
 
 

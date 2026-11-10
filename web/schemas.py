@@ -74,7 +74,7 @@ class FeedbackRequest(BaseModel):
 
 
 class QuizGenerateRequest(BaseModel):
-    layer: Optional[str] = Field(default=None, pattern="^(物理层|数据链路层|网络层|传输层|应用层)$")
+    layer: Optional[str] = Field(default=None, pattern="^(物理层|数据链路层|网络层|传输层|应用层|网络安全)$")
     chapter: Optional[str] = Field(default=None, max_length=10)
     difficulty: Optional[str] = Field(default=None, pattern="^(basic|medium|hard)$")
     count: int = Field(default=5, ge=1, le=10)
@@ -103,7 +103,7 @@ class MCQuestionCreate(BaseModel):
     correct_answer: str = Field(..., pattern="^[ABCD]$")
     explanation: str = Field(..., min_length=1, max_length=2000)
     difficulty: str = Field(..., pattern="^(basic|medium|hard)$")
-    layer: str = Field(..., pattern="^(物理层|数据链路层|网络层|传输层|应用层)$")
+    layer: str = Field(..., pattern="^(物理层|数据链路层|网络层|传输层|应用层|网络安全)$")
     references: Optional[List[str]] = []
     source: str = Field(default="manual", pattern="^(manual|ai)$",
                         description="题目来源：手动添加或 AI 生成")

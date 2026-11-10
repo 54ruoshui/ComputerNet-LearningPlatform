@@ -341,7 +341,7 @@ def load_layer_file(layer_number: int = None) -> List[Dict]:
             return [json.load(f)]
 
     all_layers = []
-    for i in range(1, 6):
+    for i in range(1, 7):
         matching = list(LAYERS_DIR.glob(f"{i}_*.json"))
         if matching:
             logger.info(f"加载文件: {matching[0].name}")
@@ -364,7 +364,7 @@ def load_cross_layer_file() -> List[Dict]:
 
 def main():
     parser = argparse.ArgumentParser(description="从JSON构建层级知识图谱")
-    parser.add_argument("--layer", type=int, help="只导入指定层级 (1-5)")
+    parser.add_argument("--layer", type=int, help="只导入指定层级 (1-6)")
     parser.add_argument("--clear", action="store_true", help="导入前清除现有数据")
     parser.add_argument("--stats", action="store_true", help="仅显示数据库统计")
     args = parser.parse_args()

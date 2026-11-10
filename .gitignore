@@ -48,4 +48,4 @@ requirements/
 mastery.db*
 CLAUDE.md
 TODO.md
-finetune/qwen3-8b-cnnet-lora/
+finetune/qwen3-8b-cnnet-lora/data/memory/

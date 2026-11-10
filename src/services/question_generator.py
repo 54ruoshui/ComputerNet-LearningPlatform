@@ -18,7 +18,7 @@ from src.services.entity_service import EntityService
 
 logger = structlog.get_logger(__name__)
 
-VALID_LAYERS = {"物理层", "数据链路层", "网络层", "传输层", "应用层"}
+VALID_LAYERS = {"物理层", "数据链路层", "网络层", "传输层", "应用层", "网络安全"}
 VALID_DIFFICULTIES = {"basic", "medium", "hard"}
 MAX_COUNT = 10
 
@@ -81,7 +81,7 @@ class QuestionGenerator:
         if layer:
             constraints.append(f"每道题的 layer 字段必须填「{layer}」")
         else:
-            constraints.append("layer 字段根据题目实际考察的层次填写：物理层/数据链路层/网络层/传输层/应用层")
+            constraints.append("layer 字段根据题目实际考察的层次填写：物理层/数据链路层/网络层/传输层/应用层/网络安全")
         if chapter:
             constraints.append(f"chapter 字段填「{chapter}」")
         if difficulty:
