@@ -27,7 +27,11 @@ class KeywordExtractor:
             self._llm = build_chat_openai(
                 get_default_llm_config(), temperature=0, max_tokens=100,
             )
-        self._extractor = self._llm.with_structured_output(KeywordsOutput)
+        # method 必须显式指定：langchain-openai ≥1.x 默认 json_schema（response_format），
+        # DeepSeek 不支持该类型返回 400（智谱兼容）；function_calling 走 tools 两端通用
+        self._extractor = self._llm.with_structured_output(
+            KeywordsOutput, method="function_calling",
+        )
 
     def extract(self, question: str) -> str:
         try:

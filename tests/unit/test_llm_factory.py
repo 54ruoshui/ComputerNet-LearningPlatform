@@ -7,9 +7,11 @@ from src.settings import Settings
 
 
 def _settings(**overrides) -> Settings:
+    # 显式清空 deepseek，防宿主 .env 的真实 DEEPSEEK_API_KEY 串进测试
     base = dict(
         neo4j_password="test-password",
         zhipuai_api_key="test-zhipuai-key",
+        deepseek_api_key="",
     )
     base.update(overrides)
     return Settings(**base)
