@@ -136,6 +136,42 @@ class TestPutSettings:
         assert tracker.get_llm_config("visitor", VISITOR)["model"] == "deepseek-reasoner"
 
 
+class TestTestEndpoint:
+
+    def test_ok_returns_latency_without_persisting(self, client):
+        c, tracker, _ = client
+        with patch("web.routers.settings.build_openai_client") as mock_build:
+            resp = c.post("/api/settings/llm/test", json=_put_payload())
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["ok"] is True
+        assert body["provider"] == "deepseek"
+        assert body["model"] == "deepseek-chat"
+        assert isinstance(body["latency_ms"], int)
+        assert tracker.get_llm_config("visitor", VISITOR) is None  # 测试不落库
+
+    def test_ping_failure_400_with_reason(self, client):
+        c, _, _ = client
+        with patch("web.routers.settings.build_openai_client") as mock_build:
+            mock_build.return_value.chat.completions.create.side_effect = RuntimeError("401 bad key")
+            resp = c.post("/api/settings/llm/test", json=_put_payload())
+        assert resp.status_code == 400
+        assert "连接失败" in resp.json()["detail"]
+
+    def test_custom_requires_fields(self, client):
+        c, _, _ = client
+        resp = c.post("/api/settings/llm/test", json=_put_payload(provider="custom", base_url="", model=""))
+        assert resp.status_code == 400
+
+    def test_works_without_visitor_cookie(self, client):
+        """测试端点不写库，无需身份识别"""
+        c, _, _ = client
+        c.cookies.delete("aigc_visitor")
+        with patch("web.routers.settings.build_openai_client"):
+            resp = c.post("/api/settings/llm/test", json=_put_payload())
+        assert resp.status_code == 200
+
+
 class TestDeleteSettings:
 
     def test_delete_restores_default(self, client):

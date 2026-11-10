@@ -1826,6 +1826,8 @@ body {
     word-break: break-all;
 }
 
+.llm-error.llm-ok { color: var(--green); background: var(--green-soft); }
+
 .llm-actions {
     display: flex;
     align-items: center;

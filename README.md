@@ -249,6 +249,7 @@ aigc/
 | `/api/sessions/{id}` | DELETE | 删除会话 |
 | `/api/settings/llm` | GET | 模型设置（当前生效端点打码回显 + provider preset 列表）|
 | `/api/settings/llm` | PUT | 保存自配端点（`{provider, api_key, model?, base_url?}`，1-token 真实验证，失败 400；登录用户存账号维度、游客存浏览器维度）|
+| `/api/settings/llm/test` | POST | 只测连通性不落库（请求体同 PUT），成功返回 `{ok, provider, model, latency_ms}`，失败 400 带原因 |
 | `/api/settings/llm` | DELETE | 恢复服务器默认端点 |
 
 ### 账号（可选登录，游客照常使用）

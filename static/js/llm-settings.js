@@ -125,10 +125,50 @@
         }
         box.appendChild(status);
 
-        // 错误行
+        // 结果行（成功/失败双态）
         const err = el('div', 'llm-error');
         err.style.display = 'none';
         box.appendChild(err);
+
+        function hideResult() {
+            err.style.display = 'none';
+            err.classList.remove('llm-ok');
+        }
+
+        function showError(msg) {
+            err.classList.remove('llm-ok');
+            err.textContent = msg;
+            err.style.display = '';
+        }
+
+        function showOk(msg) {
+            err.classList.add('llm-ok');
+            err.innerHTML = msg;
+            err.style.display = '';
+        }
+
+        function collectPayload() {
+            return {
+                provider: provSel.value,
+                api_key: keyInput.value.trim(),
+                model: modelInput.value.trim(),
+                base_url: urlInput.value.trim(),
+            };
+        }
+
+        function validateForm() {
+            if (!keyInput.value.trim()) { showError('请填写 API Key'); return false; }
+            if (provSel.value === 'custom' && !urlInput.value.trim()) { showError('自定义端点需填写 Base URL 与模型名'); return false; }
+            return true;
+        }
+
+        async function fetchDetail(resp, fallback) {
+            try {
+                const data = await resp.json();
+                if (data.detail && typeof data.detail === 'string') return data.detail;
+            } catch (e) { /* 忽略 */ }
+            return fallback;
+        }
 
         // 按钮
         const actions = el('div', 'llm-actions');
@@ -148,6 +188,35 @@
             }
         });
 
+        const testBtn = el('button', 'llm-btn llm-btn-ghost');
+        testBtn.type = 'button';
+        testBtn.innerHTML = '<i class="fas fa-plug"></i>测试连接';
+        testBtn.addEventListener('click', async () => {
+            hideResult();
+            if (!validateForm()) return;
+            testBtn.disabled = true;
+            testBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>测试中…';
+            try {
+                const resp = await fetch('/api/settings/llm/test', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(collectPayload()),
+                });
+                if (!resp.ok) {
+                    showError(await fetchDetail(resp, '测试失败，请重试'));
+                } else {
+                    const data = await resp.json();
+                    const label = (providers[data.provider] || {}).label || data.provider;
+                    showOk('<i class="fas fa-circle-check"></i> 连接成功 · ' + label + ' / '
+                        + data.model + '（' + data.latency_ms + ' ms）');
+                }
+            } catch (e) {
+                showError('网络错误，请重试');
+            }
+            testBtn.disabled = false;
+            testBtn.innerHTML = '<i class="fas fa-plug"></i>测试连接';
+        });
+
         const cancelBtn = el('button', 'llm-btn llm-btn-ghost');
         cancelBtn.type = 'button';
         cancelBtn.textContent = '关闭';
@@ -157,30 +226,18 @@
         saveBtn.type = 'button';
         saveBtn.innerHTML = '<i class="fas fa-check"></i>验证并保存';
         saveBtn.addEventListener('click', async () => {
-            err.style.display = 'none';
-            const apiKey = keyInput.value.trim();
-            if (!apiKey) { showError('请填写 API Key'); return; }
-            if (provSel.value === 'custom' && !urlInput.value.trim()) { showError('自定义端点需填写 Base URL 与模型名'); return; }
+            hideResult();
+            if (!validateForm()) return;
             saveBtn.disabled = true;
             saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>验证中…';
             try {
                 const resp = await fetch('/api/settings/llm', {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        provider: provSel.value,
-                        api_key: apiKey,
-                        model: modelInput.value.trim(),
-                        base_url: urlInput.value.trim(),
-                    }),
+                    body: JSON.stringify(collectPayload()),
                 });
                 if (!resp.ok) {
-                    let msg = '保存失败，请重试';
-                    try {
-                        const data = await resp.json();
-                        if (data.detail) msg = typeof data.detail === 'string' ? data.detail : msg;
-                    } catch (e) { /* 忽略 */ }
-                    showError(msg);
+                    showError(await fetchDetail(resp, '保存失败，请重试'));
                     saveBtn.disabled = false;
                     saveBtn.innerHTML = '<i class="fas fa-check"></i>验证并保存';
                     return;
@@ -196,14 +253,10 @@
 
         actions.appendChild(resetBtn);
         actions.appendChild(el('span', 'llm-actions-spacer'));
+        actions.appendChild(testBtn);
         actions.appendChild(cancelBtn);
         actions.appendChild(saveBtn);
         box.appendChild(actions);
-
-        function showError(msg) {
-            err.textContent = msg;
-            err.style.display = '';
-        }
 
         modal.appendChild(box);
         document.body.appendChild(modal);

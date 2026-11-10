@@ -5,6 +5,7 @@
 """
 
 import asyncio
+import time
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -76,6 +77,18 @@ def _ping_endpoint(cfg: LLMEndpointConfig) -> None:
     )
 
 
+def _resolve_endpoint(req: LLMSettingsRequest) -> LLMEndpointConfig:
+    """按 preset 解析请求为端点配置；custom 必填与 base_url 前缀校验"""
+    preset = PROVIDER_PRESETS[req.provider]
+    base_url = (req.base_url or "").strip() or preset["base_url"]
+    model = (req.model or "").strip() or preset["model"]
+    if req.provider == "custom" and not (base_url and model):
+        raise HTTPException(status_code=400, detail="自定义端点需填写 base_url 和 model")
+    if not base_url.startswith(("http://", "https://")):
+        raise HTTPException(status_code=400, detail="base_url 必须以 http(s):// 开头")
+    return LLMEndpointConfig(base_url=base_url, api_key=req.api_key, model=model, label=req.provider)
+
+
 @router.get("/llm")
 def get_llm_settings(request: Request):
     default_cfg = get_default_llm_config()
@@ -98,15 +111,29 @@ def get_llm_settings(request: Request):
     }
 
 
+@router.post("/llm/test")
+async def test_llm_settings(req: LLMSettingsRequest):
+    """只验证连通性不落库；成功返回 ok + 时延，失败 400 带原因"""
+    cfg = _resolve_endpoint(req)
+    start = time.monotonic()
+    try:
+        await asyncio.to_thread(_ping_endpoint, cfg)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.warning("模型设置连通性测试失败", provider=req.provider, model=cfg.model, error=str(e))
+        raise HTTPException(status_code=400, detail=f"连接失败：{e}")
+    return {
+        "ok": True,
+        "provider": cfg.label,
+        "model": cfg.model,
+        "latency_ms": round((time.monotonic() - start) * 1000),
+    }
+
+
 @router.put("/llm")
 async def put_llm_settings(req: LLMSettingsRequest, request: Request):
-    preset = PROVIDER_PRESETS[req.provider]
-    base_url = (req.base_url or "").strip() or preset["base_url"]
-    model = (req.model or "").strip() or preset["model"]
-    if req.provider == "custom" and not (base_url and model):
-        raise HTTPException(status_code=400, detail="自定义端点需填写 base_url 和 model")
-    if not base_url.startswith(("http://", "https://")):
-        raise HTTPException(status_code=400, detail="base_url 必须以 http(s):// 开头")
+    cfg = _resolve_endpoint(req)
 
     owner = _resolve_owner(request)
     if owner is None:
@@ -115,25 +142,24 @@ async def put_llm_settings(req: LLMSettingsRequest, request: Request):
     if tracker is None:
         raise HTTPException(status_code=503, detail="配置存储不可用")
 
-    cfg = LLMEndpointConfig(base_url=base_url, api_key=req.api_key, model=model, label=req.provider)
     try:
         await asyncio.to_thread(_ping_endpoint, cfg)
     except HTTPException:
         raise
     except Exception as e:
-        logger.warning("模型设置 ping 验证失败", provider=req.provider, model=model, error=str(e))
+        logger.warning("模型设置 ping 验证失败", provider=cfg.label, model=cfg.model, error=str(e))
         raise HTTPException(status_code=400, detail=f"API Key 校验失败：{e}")
 
     tracker.set_llm_config(
         owner[0], owner[1],
-        provider=req.provider, model=model, base_url=base_url, api_key=req.api_key,
+        provider=cfg.label, model=cfg.model, base_url=cfg.base_url, api_key=req.api_key,
     )
-    logger.info("模型设置已保存", owner_type=owner[0], provider=req.provider, model=model)
+    logger.info("模型设置已保存", owner_type=owner[0], provider=cfg.label, model=cfg.model)
     return {
         "current": {
-            "provider": req.provider,
-            "model": model,
-            "base_url": base_url,
+            "provider": cfg.label,
+            "model": cfg.model,
+            "base_url": cfg.base_url,
             "masked_api_key": _mask_key(req.api_key),
             "source": owner[0],
         }
