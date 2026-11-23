@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 from src.logging_config import session_id_var
 from web import deps
-from web.concurrency import get_gate
+from web.concurrency import GATE_BUSY_MESSAGE, get_gate
 from web.deps import get_langgraph_engine, resolve_engine
 from web.schemas import QueryRequest
 from web.session_access import (
@@ -23,8 +23,6 @@ from web.session_access import (
 logger = structlog.get_logger(__name__)
 
 router = APIRouter(prefix="/api", tags=["query"])
-
-GATE_BUSY_MESSAGE = "当前查询人数较多，请稍后重试"
 
 
 def _prepare_session(req: QueryRequest, request: Request, engine) -> None:
@@ -44,54 +42,48 @@ def _prepare_session(req: QueryRequest, request: Request, engine) -> None:
 
 @router.post("/query")
 def query(req: QueryRequest, request: Request, engine=Depends(resolve_engine)):
+    _prepare_session(req, request, engine)
+
+    logger.info("LangGraph 查询", session_id=req.session_id, question=req.question[:100])
+
+    gate = get_gate()
+    if not gate.acquire():
+        raise HTTPException(status_code=503, detail=GATE_BUSY_MESSAGE)
     try:
-        _prepare_session(req, request, engine)
+        mastery_context = ""
+        if req.session_id and deps.mastery_service:
+            mastery_context = deps.mastery_service.build_mastery_context(req.session_id)
 
-        logger.info("LangGraph 查询", session_id=req.session_id, question=req.question[:100])
+        response = engine.query(
+            req.question,
+            session_id=req.session_id,
+            mastery_context=mastery_context,
+        )
 
-        gate = get_gate()
-        if not gate.acquire():
-            raise HTTPException(status_code=503, detail=GATE_BUSY_MESSAGE)
+        result = {
+            "question": response.get("question", req.question),
+            "answer": response.get("answer", "未获取到答案"),
+            "processing_time": response.get("processing_time", 0),
+            "timestamp": datetime.now().isoformat(),
+            "session_id": response.get("session_id"),
+        }
+
         try:
-            mastery_context = ""
-            if req.session_id and deps.mastery_service:
-                mastery_context = deps.mastery_service.build_mastery_context(req.session_id)
+            entity_names = deps.entity_service.get_all_entity_names() if deps.entity_service else []
+            extracted = deps.entity_service.extract_entities_from_text(
+                req.question + " " + result["answer"], entity_names
+            ) if deps.entity_service else []
+            result["extracted_entities"] = extracted[:10]
+        except Exception:
+            result["extracted_entities"] = []
+        if response.get("context_length"):
+            result["context_length"] = response["context_length"]
+        if response.get("graph_data"):
+            result["graph_data"] = response["graph_data"]
 
-            response = engine.query(
-                req.question,
-                session_id=req.session_id,
-                mastery_context=mastery_context,
-            )
-
-            result = {
-                "question": response.get("question", req.question),
-                "answer": response.get("answer", "未获取到答案"),
-                "processing_time": response.get("processing_time", 0),
-                "timestamp": datetime.now().isoformat(),
-                "session_id": response.get("session_id"),
-            }
-
-            try:
-                entity_names = deps.entity_service.get_all_entity_names() if deps.entity_service else []
-                extracted = deps.entity_service.extract_entities_from_text(
-                    req.question + " " + result["answer"], entity_names
-                ) if deps.entity_service else []
-                result["extracted_entities"] = extracted[:10]
-            except Exception:
-                result["extracted_entities"] = []
-            if response.get("context_length"):
-                result["context_length"] = response["context_length"]
-            if response.get("graph_data"):
-                result["graph_data"] = response["graph_data"]
-
-            return JSONResponse(content=result)
-        finally:
-            gate.release()
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error("查询处理失败", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+        return JSONResponse(content=result)
+    finally:
+        gate.release()
 
 
 @router.post("/query/stream")
@@ -146,6 +138,8 @@ async def query_stream(req: QueryRequest, request: Request, engine=Depends(resol
 def list_sessions(request: Request, engine=Depends(get_langgraph_engine)):
     try:
         threads = engine.list_session_summaries()
+        # 单遍扫描取各会话头部，免逐会话拉全量历史（N+1）
+        headers = engine.list_session_headers()
         tracker = deps._get_tracker()
         visitor = visitor_id(request)
         user = deps.resolve_user(request)
@@ -160,14 +154,21 @@ def list_sessions(request: Request, engine=Depends(get_langgraph_engine)):
             sid = thread["session_id"]
             if owned is not None and sid not in owned:
                 continue
-            history = engine.get_session_history(sid)
-            if not history:
-                continue
-            user_rounds = [m["content"] for m in history if m["role"] == "user"]
+            header = headers.get(sid) if isinstance(headers, dict) else None
+            if header is None:
+                # 引擎不支持批量头部（如 memory 后端）时回退逐会话查询
+                history = engine.get_session_history(sid)
+                if not history:
+                    continue
+                user_rounds = [m["content"] for m in history if m["role"] == "user"]
+                header = {
+                    "title": user_rounds[0].strip()[:60] if user_rounds else "新对话",
+                    "rounds": len(user_rounds),
+                }
             summaries.append({
                 "session_id": sid,
-                "title": (user_rounds[0].strip()[:60] if user_rounds else "新对话"),
-                "rounds": len(user_rounds),
+                "title": header["title"],
+                "rounds": header["rounds"],
                 "updated_at": thread.get("updated_at", ""),
                 "user_owned": sid in user_set,
             })

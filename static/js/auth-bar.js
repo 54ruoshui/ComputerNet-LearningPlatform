@@ -18,7 +18,7 @@
         });
     }
 
-    const ROLE_NAMES = { teacher: '教师', admin: '管理员' };
+    const ROLE_NAMES = AIGC.ROLE_NAMES; // 公共定义见 common.js
 
     function renderGuest(slot) {
         const link = el('a', 'topbar-btn auth-entry');

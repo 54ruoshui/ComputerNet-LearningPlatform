@@ -8,12 +8,16 @@ import asyncio
 import threading
 
 import structlog
+from fastapi import HTTPException
 
 from src.settings import get_settings
 
 logger = structlog.get_logger(__name__)
 
 _ACQUIRE_POLL_INTERVAL = 0.2  # 异步等待的轮询间隔（秒）
+
+# LLM 闸门占满时的统一 503 文案（query/dashboard/teacher/exam 分析共用）
+GATE_BUSY_MESSAGE = "当前查询人数较多，请稍后重试"
 
 
 class LLMConcurrencyGate:
@@ -67,3 +71,18 @@ def reset_gate():
     global _gate
     with _gate_lock:
         _gate = None
+
+
+def llm_gate():
+    """LLM 长任务的 FastAPI 依赖：acquire 失败 503（统一文案），请求结束自动 release。
+
+    同步生成器依赖：def 路由在 FastAPI 线程池里阻塞等待，async 路由由框架调度。
+    /api/query/stream 需 acquire_async，仍自行管理；交卷的分析降级（占满即跳过）亦不适用。
+    """
+    gate = get_gate()
+    if not gate.acquire():
+        raise HTTPException(status_code=503, detail=GATE_BUSY_MESSAGE)
+    try:
+        yield gate
+    finally:
+        gate.release()

@@ -78,6 +78,17 @@ def init_langgraph_engine():
         return None
 
 
+def init_entity_service():
+    global entity_service
+    try:
+        from src.services.entity_service import EntityService
+        entity_service = EntityService(_get_shared_driver())
+        logger.info("EntityService 初始化完成")
+    except Exception as e:
+        logger.error("EntityService 初始化失败", error=str(e))
+        entity_service = None
+
+
 def init_image_generator():
     global image_generator
     try:
@@ -278,15 +289,14 @@ def resolve_engine(request: Request):
 
 def _resolve_llm_config_row(request: Request) -> dict | None:
     """当前请求生效的自配端点行；未配置或存储不可用返回 None（走默认引擎）"""
+    from web.session_access import resolve_owner  # 局部导入避免与 session_access 循环
+
     tracker = _get_tracker()
     if not tracker:
         return None
-    user = resolve_user(request)
-    if user:
-        return tracker.get_llm_config("user", str(user["id"]))
-    visitor = request.scope.get("aigc_visitor") or request.cookies.get("aigc_visitor")
-    if visitor:
-        return tracker.get_llm_config("visitor", visitor)
+    owner = resolve_owner(request)
+    if owner:
+        return tracker.get_llm_config(owner[0], owner[1])
     return None
 
 
@@ -295,65 +305,31 @@ def get_mastery_service():
     return mastery_service
 
 
-def get_quiz_service():
-    if not quiz_service:
-        with _init_lock:
-            if not quiz_service and langgraph_engine:
-                init_quiz_service()
-    if not quiz_service:
-        raise HTTPException(status_code=503, detail="Quiz 服务未初始化")
-    return quiz_service
+def _lazy_get(attr: str, init_fn, unavailable_detail: str, *, needs_engine: bool = True):
+    """生成懒初始化 FastAPI 依赖（double-checked locking）。
+
+    needs_engine=True 时不尝试在无 langgraph_engine 的情况下初始化
+    （服务依赖共享 driver，而共享 driver 优先复用引擎的连接）。
+    """
+    def getter():
+        if not globals()[attr]:
+            with _init_lock:
+                if not globals()[attr] and (langgraph_engine or not needs_engine):
+                    init_fn()
+        if not globals()[attr]:
+            raise HTTPException(status_code=503, detail=unavailable_detail)
+        return globals()[attr]
+    return getter
 
 
-def get_question_generator():
-    if not question_generator:
-        with _init_lock:
-            if not question_generator and langgraph_engine:
-                init_question_generator()
-    if not question_generator:
-        raise HTTPException(status_code=503, detail="习题生成服务未初始化")
-    return question_generator
-
-
-def get_exam_service():
-    if not exam_service:
-        with _init_lock:
-            if not exam_service and langgraph_engine:
-                init_exam_service()
-    if not exam_service:
-        raise HTTPException(status_code=503, detail="Exam 服务未初始化")
-    return exam_service
-
-
-def get_dashboard_service():
-    if not dashboard_service:
-        with _init_lock:
-            if not dashboard_service:
-                init_dashboard_service()
-    if not dashboard_service:
-        raise HTTPException(status_code=503, detail="仪表盘服务未初始化")
-    return dashboard_service
-
-
-def get_trial_service():
-    if not trial_service:
-        with _init_lock:
-            if not trial_service and langgraph_engine:
-                init_trial_service()
-    if not trial_service:
-        raise HTTPException(status_code=503, detail="Trial 服务未初始化")
-    return trial_service
-
-
-def get_auth_service():
-    # 不依赖 langgraph_engine（auth 只需 SQLite，tracker 缺失时服务自身降级）
-    if not auth_service:
-        with _init_lock:
-            if not auth_service:
-                init_auth_service()
-    if not auth_service:
-        raise HTTPException(status_code=503, detail="账号服务未初始化")
-    return auth_service
+get_entity_service = _lazy_get("entity_service", init_entity_service, "Entity 服务未初始化")
+get_quiz_service = _lazy_get("quiz_service", init_quiz_service, "Quiz 服务未初始化")
+get_question_generator = _lazy_get("question_generator", init_question_generator, "习题生成服务未初始化")
+get_exam_service = _lazy_get("exam_service", init_exam_service, "Exam 服务未初始化")
+get_trial_service = _lazy_get("trial_service", init_trial_service, "Trial 服务未初始化")
+# dashboard/auth 只需 SQLite（tracker 缺失时服务自身降级），不依赖引擎
+get_dashboard_service = _lazy_get("dashboard_service", init_dashboard_service, "仪表盘服务未初始化", needs_engine=False)
+get_auth_service = _lazy_get("auth_service", init_auth_service, "账号服务未初始化", needs_engine=False)
 
 
 def resolve_user(request) -> dict | None:

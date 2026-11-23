@@ -10,41 +10,12 @@
 
     const $ = (id) => document.getElementById(id);
 
-    // --- API helpers ---
-    async function apiGet(url) {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-    }
-    async function apiPost(url, body) {
-        const opts = { method: "POST", headers: { "Content-Type": "application/json" } };
-        if (body !== undefined) opts.body = JSON.stringify(body);
-        const res = await fetch(url, opts);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-    }
-
-    function getSessionId() {
-        return localStorage.getItem("graphrag_session_id") || "default";
-    }
-
-    // 无本地会话时向服务端申请一个；失败则保持 "default" 回落（离线韧性）
-    async function ensureSession() {
-        if (localStorage.getItem("graphrag_session_id")) return;
-        try {
-            const res = await fetch("/api/sessions/new", { method: "POST" });
-            const data = await res.json();
-            if (data.session_id) localStorage.setItem("graphrag_session_id", data.session_id);
-        } catch (e) { /* 静默 */ }
-    }
-
-    // --- Toast ---
-    function showToast(msg, type) {
-        const toast = $("toast");
-        toast.textContent = msg;
-        toast.className = "quiz-toast " + type + " show";
-        setTimeout(() => { toast.className = "quiz-toast"; }, 3000);
-    }
+    // 公共工具来自 common.js（window.AIGC），此处接别名保持调用点不变
+    const apiGet = AIGC.apiGet;
+    const apiPost = AIGC.apiPost;
+    const getSessionId = AIGC.getSessionId;
+    const ensureSession = AIGC.ensureSession;
+    const showToast = AIGC.showSingletonToast;
 
     // --- 加载统计 ---
     async function loadStats() {

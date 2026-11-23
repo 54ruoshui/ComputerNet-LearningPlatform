@@ -2,7 +2,6 @@
 
 from typing import Optional
 
-import structlog
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from src.exceptions import GraphRAGError
@@ -15,6 +14,8 @@ from web.schemas import (
     WrongEntry,
 )
 from web.session_access import require_session_owner
+
+import structlog
 
 logger = structlog.get_logger(__name__)
 
@@ -29,96 +30,70 @@ def get_quiz_questions(
     limit: int = 20,
     service=Depends(get_quiz_service),
 ):
-    try:
-        return service.get_questions(
-            layer=layer, difficulty=difficulty, chapter=chapter, limit=limit
-        )
-    except Exception as e:
-        logger.error("获取测验题目失败", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+    return service.get_questions(
+        layer=layer, difficulty=difficulty, chapter=chapter, limit=limit
+    )
 
 
 @router.get("/chapters")
 def get_chapter_structure(service=Depends(get_quiz_service)):
-    try:
-        return service.get_chapter_structure()
-    except Exception as e:
-        logger.error("获取章节结构失败", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+    return service.get_chapter_structure()
 
 
 @router.post("/answer")
 def submit_quiz_answer(req: QuizAnswerRequest, request: Request, service=Depends(get_quiz_service)):
-    try:
-        require_session_owner(req.session_id, request)
-        result = service.check_answer(req.question_id)
-        if not result:
-            raise HTTPException(status_code=404, detail="题目不存在")
+    require_session_owner(req.session_id, request)
+    result = service.check_answer(req.question_id)
+    if not result:
+        raise HTTPException(status_code=404, detail="题目不存在")
 
-        is_correct = req.selected_answer == result["correct_answer"]
+    is_correct = req.selected_answer == result["correct_answer"]
 
-        # 联动复习调度：答题结果驱动遗忘曲线更新，掌握度由曲线状态自动判定
-        if req.session_id and deps.mastery_service and deps.mastery_service.available:
-            refs = result.get("references", [])
-            quality = 4 if is_correct else 1
-            event_type = "quiz_correct" if is_correct else "quiz_wrong"
-            chapter = result.get("chapter", "")
-            for entity_name in refs:
-                try:
-                    deps.mastery_service.record_review(
-                        req.session_id, entity_name, quality, event_type, chapter
-                    )
-                except Exception:
-                    pass  # 复习记录失败不影响答题流程
+    # 联动复习调度：答题结果驱动遗忘曲线更新，掌握度由曲线状态自动判定
+    if req.session_id and deps.mastery_service and deps.mastery_service.available:
+        refs = result.get("references", [])
+        quality = 4 if is_correct else 1
+        event_type = "quiz_correct" if is_correct else "quiz_wrong"
+        chapter = result.get("chapter", "")
+        for entity_name in refs:
+            try:
+                deps.mastery_service.record_review(
+                    req.session_id, entity_name, quality, event_type, chapter
+                )
+            except Exception:
+                pass  # 复习记录失败不影响答题流程
 
-        return {
-            "correct": is_correct,
-            "correct_answer": result["correct_answer"],
-            "explanation": result["explanation"],
-        }
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error("提交答案失败", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+    return {
+        "correct": is_correct,
+        "correct_answer": result["correct_answer"],
+        "explanation": result["explanation"],
+    }
 
 
 @router.get("/stats")
 def get_quiz_stats(service=Depends(get_quiz_service)):
-    try:
-        return service.get_stats()
-    except Exception as e:
-        logger.error("获取测验统计失败", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+    return service.get_stats()
 
 
 @router.post("/questions")
 def create_quiz_question(req: MCQuestionCreate, _admin: None = Depends(require_admin), service=Depends(get_quiz_service)):
-    try:
-        q_id = service.add_question(req.model_dump())
-        return {"success": True, "question_id": q_id}
-    except Exception as e:
-        logger.error("创建题目失败", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+    q_id = service.add_question(req.model_dump())
+    return {"success": True, "question_id": q_id}
 
 
 @router.post("/generate")
 def generate_quiz_questions(req: QuizGenerateRequest, _admin: None = Depends(require_admin), generator=Depends(get_question_generator)):
     try:
-        result = generator.generate(
+        return generator.generate(
             layer=req.layer,
             chapter=req.chapter,
             difficulty=req.difficulty,
             count=req.count,
             seed_entities=req.seed_entities,
         )
-        return result
     except GraphRAGError as e:
         logger.error("生成题目失败", error=e.message, detail=e.detail)
         raise HTTPException(status_code=500, detail=e.detail or e.message)
-    except Exception as e:
-        logger.error("生成题目失败", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
 
 
 # ==================== 错题集 & 已做题目（按 session 隔离，存 SQLite） ====================

@@ -4,7 +4,7 @@
 
 import structlog
 
-from src.llm_factory import build_openai_client, get_default_llm_config
+from src.llm_factory import build_openai_client, get_default_llm_config, strip_code_fence
 from src.services.entity_service import EntityService
 
 logger = structlog.get_logger(__name__)
@@ -184,11 +184,7 @@ class DashboardService:
                 temperature=0.3,
                 max_tokens=2048,
             )
-            content = response.choices[0].message.content.strip()
-            if content.startswith("```"):
-                content = content.split("\n", 1)[1]
-                if content.endswith("```"):
-                    content = content[:-3]
+            content = strip_code_fence(response.choices[0].message.content)
             return content.strip()
         except Exception as e:
             logger.warning("LLM 学习报告生成失败", error=str(e))

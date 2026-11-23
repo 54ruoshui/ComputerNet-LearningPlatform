@@ -80,10 +80,11 @@
         return res.json();
     }
 
-    function adminHeaders() {
-        const t = localStorage.getItem("aigc_admin_token") || "";
-        return t ? { "X-Admin-Token": t } : {};
-    }
+    // 公共工具来自 common.js（window.AIGC），此处接别名保持调用点不变
+    const adminHeaders = AIGC.adminHeaders;
+    const showToast = AIGC.showStackedToast;
+    const escapeHtml = AIGC.escapeHtml;
+    const sessionId = AIGC.getSessionId;
 
     async function errDetail(res) {
         try {
@@ -93,33 +94,8 @@
         return `HTTP ${res.status}`;
     }
 
-    function showToast(msg, type) {
-        const wrap = $("toastWrap");
-        if (!wrap) return;
-        while (wrap.children.length >= 5) wrap.firstChild.remove();  // 防刷屏
-        const toast = document.createElement("div");
-        toast.className = "quiz-toast " + (type || "success");
-        toast.textContent = msg;
-        wrap.appendChild(toast);
-        requestAnimationFrame(() => toast.classList.add("show"));
-        setTimeout(() => {
-            toast.classList.remove("show");
-            setTimeout(() => toast.remove(), 300);
-        }, 3000);
-    }
-
-    function escapeHtml(str) {
-        if (!str) return "";
-        return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    }
-
     function pct(v) {
         return (v === null || v === undefined) ? "—" : Math.round(v * 100) + "%";
-    }
-
-    function sessionId() {
-        return localStorage.getItem("graphrag_session_id") || "default";
     }
 
     // ==================== Tab 切换 ====================
@@ -407,7 +383,7 @@
         try {
             const data = await apiPost("/api/trial/join", { code: code, session_id: sessionId() });
             // 服务端协商出的会话可能不同于本地（共用电脑换码/换设备找回），以服务端为准
-            if (data.session_id) localStorage.setItem("graphrag_session_id", data.session_id);
+            if (data.session_id) AIGC.setSessionId(data.session_id);
             partState.code = code;
             partState.preDone = data.pre_done;
             partState.postDone = data.post_done;

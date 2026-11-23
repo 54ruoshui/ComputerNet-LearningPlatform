@@ -24,11 +24,12 @@
 
     // ==================== API ====================
 
-    async function apiGet(url) {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-    }
+    // 公共工具来自 common.js（window.AIGC），此处接别名保持调用点不变
+    const apiGet = AIGC.apiGet;
+    const adminHeaders = AIGC.adminHeaders;
+    const ensureSession = AIGC.ensureSession;
+    const escapeHtml = AIGC.escapeHtml;
+    const showToast = AIGC.showStackedToast;
 
     async function apiPost(url, body, headers) {
         const opts = { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, headers || {}) };
@@ -37,11 +38,6 @@
         if (res.status === 401) throw new Error("需要管理口令（401），请先在面板中填写 ADMIN_TOKEN");
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
-    }
-
-    function adminHeaders() {
-        const t = localStorage.getItem("aigc_admin_token") || "";
-        return t ? { "X-Admin-Token": t } : {};
     }
 
     window.saveAdminToken = function (val) {
@@ -61,17 +57,7 @@
 
     // 已做/错题按 session 隔离，与答题判定共用 localStorage 的会话 ID
     function quizSessionId() {
-        return localStorage.getItem("graphrag_session_id") || "default";
-    }
-
-    // 无本地会话时向服务端申请一个；失败则保持 "default" 回落（离线韧性）
-    async function ensureSession() {
-        if (localStorage.getItem("graphrag_session_id")) return;
-        try {
-            const res = await fetch("/api/sessions/new", { method: "POST" });
-            const data = await res.json();
-            if (data.session_id) localStorage.setItem("graphrag_session_id", data.session_id);
-        } catch (e) { /* 静默 */ }
+        return AIGC.getSessionId();
     }
 
     function quizSessionQuery() {
@@ -340,7 +326,7 @@
         const q = questions[currentIdx];
 
         try {
-            const sessionId = localStorage.getItem('graphrag_session_id') || 'default';
+            const sessionId = AIGC.getSessionId();
             const body = { question_id: q.id, selected_answer: selectedAnswer, session_id: sessionId };
             const result = await apiPost("/api/quiz/answer", body);
 
@@ -666,23 +652,6 @@
         aiGenerated[idx] = null;
     };
 
-    // ==================== Toast ====================
-
-    function showToast(msg, type) {
-        const wrap = $("toastWrap");
-        if (!wrap) return;
-        while (wrap.children.length >= 5) wrap.firstChild.remove();  // 防刷屏
-        const toast = document.createElement("div");
-        toast.className = "quiz-toast " + (type || "success");
-        toast.textContent = msg;
-        wrap.appendChild(toast);
-        requestAnimationFrame(() => toast.classList.add("show"));
-        setTimeout(() => {
-            toast.classList.remove("show");
-            setTimeout(() => toast.remove(), 300);
-        }, 3000);
-    }
-
     // ==================== 试卷考试 ====================
 
     let examState = {
@@ -776,13 +745,13 @@
                 html += '<div class="exam-paper-card" onclick="startExam(\'' + p.id + '\')">' +
                     '<div class="paper-icon"><i class="fas fa-file-alt"></i></div>' +
                     '<div class="paper-body">' +
-                        '<div class="paper-title">' + p.title + '</div>' +
+                        '<div class="paper-title">' + escapeHtml(p.title) + '</div>' +
                         '<div class="paper-meta">' +
                             '<span><i class="fas fa-question-circle"></i> ' + p.question_count + ' 题</span>' +
                             '<span><i class="fas fa-star"></i> ' + p.total_score + ' 分</span>' +
-                            (p.source ? '<span><i class="fas fa-building"></i> ' + p.source + '</span>' : '') +
+                            (p.source ? '<span><i class="fas fa-building"></i> ' + escapeHtml(p.source) + '</span>' : '') +
                         '</div>' +
-                        (p.description ? '<div class="paper-desc">' + p.description + '</div>' : '') +
+                        (p.description ? '<div class="paper-desc">' + escapeHtml(p.description) + '</div>' : '') +
                     '</div>' +
                     '<div class="paper-arrow"><i class="fas fa-chevron-right"></i></div>' +
                 '</div>';
@@ -793,7 +762,7 @@
     }
 
     async function loadExamHistory() {
-        var sid = localStorage.getItem("graphrag_session_id") || "default";
+        var sid = AIGC.getSessionId();
         try {
             var history = await apiGet("/api/exam/history/" + encodeURIComponent(sid));
             if (history && history.length > 0) {
@@ -813,7 +782,7 @@
             html += '<div class="exam-history-item" onclick="viewExamResult(' + h.result_id + ')">' +
                 '<div class="history-score">' + h.total_score + '/' + h.max_score + '</div>' +
                 '<div class="history-body">' +
-                    '<div class="history-title">' + h.paper_title + '</div>' +
+                    '<div class="history-title">' + escapeHtml(h.paper_title) + '</div>' +
                     '<div class="history-meta">' +
                         new Date(h.completed_at).toLocaleDateString("zh-CN") +
                         ' · 正确 ' + h.correct_count + ' · 错误 ' + h.wrong_count +
@@ -917,7 +886,7 @@
             var selected = existingAnswer === letter ? " selected" : "";
             html += '<button class="option-btn' + selected + '" data-letter="' + letter + '" onclick="selectExamOption(\'' + letter + '\')">' +
                 '<span class="option-letter">' + letter + '</span>' +
-                '<span>' + (optionTexts[letter] || "") + '</span>' +
+                '<span>' + escapeHtml(optionTexts[letter] || "") + '</span>' +
                 '</button>';
         }
         $("examOptionsList").innerHTML = html;
@@ -973,7 +942,7 @@
     window.submitExam = async function () {
         if (examSubmitting) return;  // 双击/最后一题两个入口防重
         examSubmitting = true;
-        var sid = localStorage.getItem("graphrag_session_id") || "default";
+        var sid = AIGC.getSessionId();
         try {
             $("examSubmitBtn").disabled = true;
             $("examSubmitBtn").textContent = "批改中...";
@@ -1001,7 +970,6 @@
     // --- Exam Results ---
 
     function renderExamResult(result) {
-        console.log("[exam] renderExamResult called", {total: result.total_score, detailsCount: (result.details || []).length});
         try {
         var total = result.total_score || 0;
         var max = result.max_score || 0;
@@ -1110,11 +1078,6 @@
         return html;
     }
 
-    function escapeHtml(str) {
-        if (!str) return "";
-        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    }
-
     window._allDetailsExpanded = false;
 
     window.toggleAllDetails = function () {
@@ -1135,7 +1098,6 @@
 
     function renderExamResultDetails(result) {
         var details = result.details || [];
-        console.log("[exam] renderExamResultDetails called, details.length=" + details.length);
         var wrongCount = 0;
         for (var i = 0; i < details.length; i++) {
             if (!details[i].correct) wrongCount++;
@@ -1175,7 +1137,6 @@
         }
         html += '</div>';
         container.innerHTML = html;
-        console.log("[exam] renderExamResultDetails done, html length=" + html.length);
     }
 
     window.toggleExamDetail = function (btn, idx) {
@@ -1193,7 +1154,7 @@
     // --- Targeted Practice ---
 
     window.startTargetedPractice = async function () {
-        var sid = localStorage.getItem("graphrag_session_id") || "default";
+        var sid = AIGC.getSessionId();
         try {
             showToast("正在生成针对性练习题...", "success");
             var data = await apiGet("/api/exam/recommendations/" + encodeURIComponent(sid) + "?limit=20");

@@ -12,6 +12,7 @@ from src.services.auth_service import (
 from web import deps
 from web.deps import get_auth_service
 from web.schemas import LoginRequest, RegisterRequest, SessionClaimRequest
+from web.session_access import visitor_id
 
 logger = structlog.get_logger(__name__)
 
@@ -33,37 +34,25 @@ def _set_user_cookie(response: Response, token: str):
     )
 
 
-def _visitor(request: Request) -> str | None:
-    vid = request.scope.get("aigc_visitor")
-    if vid:
-        return vid
-    return request.cookies.get("aigc_visitor")
-
-
 @router.post("/register", status_code=201)
 def register(req: RegisterRequest, request: Request, response: Response, service=Depends(get_auth_service)):
     try:
         user = service.register(
             req.email, req.password, req.nickname, role=req.role, invite_code=req.invite_code
         )
-        # 注册即登录（发 token + 接续当前会话），减少教室使用摩擦
-        token = service.issue_token(user["id"])
-        session_id = req.session_id
-        if session_id and session_id != "default":
-            service.attach_session(user["id"], session_id)
-        if session_id:
-            service.claim_user_session(user["id"], session_id, _visitor(request))
-        _set_user_cookie(response, token)
-        return {"user": user, "session_id": session_id}
     except InviteCodeError as e:
         raise HTTPException(status_code=403, detail=str(e))
     except EmailExistsError:
         raise HTTPException(status_code=409, detail="该邮箱已注册，请直接登录")
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error("注册失败", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+    # 注册即登录（发 token + 接续当前会话），减少教室使用摩擦
+    token = service.issue_token(user["id"])
+    session_id = req.session_id
+    if session_id and session_id != "default":
+        service.attach_session(user["id"], session_id)
+    if session_id:
+        service.claim_user_session(user["id"], session_id, visitor_id(request))
+    _set_user_cookie(response, token)
+    return {"user": user, "session_id": session_id}
 
 
 @router.post("/login")
@@ -72,11 +61,9 @@ def login(req: LoginRequest, request: Request, response: Response, service=Depen
         result = service.login(
             req.email,
             req.password,
-            visitor_id=_visitor(request),
+            visitor_id=visitor_id(request),
             current_session_id=req.session_id,
         )
-        _set_user_cookie(response, result["token"])
-        return {"user": result["user"], "session_id": result["session_id"]}
     except InvalidCredentialsError:
         raise HTTPException(status_code=401, detail="邮箱或密码错误")
     except AccountLockedError as e:
@@ -85,11 +72,8 @@ def login(req: LoginRequest, request: Request, response: Response, service=Depen
             detail=str(e),
             headers={"Retry-After": str(e.retry_seconds)},
         )
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error("登录失败", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+    _set_user_cookie(response, result["token"])
+    return {"user": result["user"], "session_id": result["session_id"]}
 
 
 @router.post("/logout")
@@ -117,12 +101,6 @@ def claim_session(req: SessionClaimRequest, request: Request, service=Depends(ge
     user = deps.resolve_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="请先登录")
-    try:
-        if not service.claim_user_session(user["id"], req.session_id, _visitor(request)):
-            raise HTTPException(status_code=404, detail="会话不存在")
-        return {"session_id": req.session_id}
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error("会话切换失败", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+    if not service.claim_user_session(user["id"], req.session_id, visitor_id(request)):
+        raise HTTPException(status_code=404, detail="会话不存在")
+    return {"session_id": req.session_id}

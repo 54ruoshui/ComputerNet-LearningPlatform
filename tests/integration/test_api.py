@@ -32,6 +32,7 @@ def mock_engine():
         "graph_data": {"nodes": [], "relationships": []},
     }
     engine.list_sessions.return_value = ["test-session-id"]
+    engine.list_session_headers.return_value = {}  # 批量头部不可用时回退逐会话查询
     engine.get_session_history.return_value = [
         {"role": "user", "content": "什么是TCP?"},
         {"role": "assistant", "content": "TCP是传输控制协议"},
@@ -571,18 +572,21 @@ class TestQuizGenerateEndpoint:
         assert resp.status_code == 422
 
     def test_generate_returns_503_when_not_initialized(self, client, mock_engine):
-        # 默认 client 注入 engine 但 question_generator 为 None，且 lazy-init 构造失败会置 None
+        # 引擎不可用时懒初始化被跳过（needs_engine=True）→ 确定性 503
         import web.graph_rag_web as web_mod
-        orig = web_mod.deps.question_generator
+        orig_qg = web_mod.deps.question_generator
+        orig_engine = web_mod.deps.langgraph_engine
         web_mod.deps.question_generator = None
+        web_mod.deps.langgraph_engine = None
         try:
             resp = client.post(
                 "/api/quiz/generate", json={"count": 1},
                 headers={"X-Admin-Token": "test-admin-token"},
             )
-            assert resp.status_code in (503, 500)
+            assert resp.status_code == 503
         finally:
-            web_mod.deps.question_generator = orig
+            web_mod.deps.question_generator = orig_qg
+            web_mod.deps.langgraph_engine = orig_engine
 
 
 class TestCreateQuestionSource:
@@ -656,8 +660,15 @@ class TestErrorHandling:
 
     def test_query_handles_engine_exception(self, client, mock_engine):
         mock_engine.query.side_effect = Exception("internal error")
-        resp = client.post("/api/query", json={"question": "test"})
+        # 全局 Exception handler 由 ServerErrorMiddleware 兜底，TestClient 默认会在
+        # 客户端侧重抛异常，须关掉才能拿到兜底 500 响应体
+        import web.graph_rag_web as web_mod
+        probe = TestClient(web_mod.app, raise_server_exceptions=False)
+        resp = probe.post("/api/query", json={"question": "test"})
         assert resp.status_code == 500
+        # 固定文案，不泄漏内部错误细节
+        assert resp.json()["detail"] == "服务器内部错误，请稍后重试"
+        assert "internal error" not in resp.text
 
 
 # ---------- Trial (前测-后测试用评估) ----------
@@ -1079,6 +1090,8 @@ class TestQueryConcurrencyGate:
         try:
             resp = client.post("/api/dashboard/report/some-session")
             assert resp.status_code == 503
+            # 与 /api/query 共用统一 503 文案
+            assert resp.json()["detail"] == "当前查询人数较多，请稍后重试"
         finally:
             gate.release()
 
@@ -1099,6 +1112,19 @@ class TestExamGateDegradation:
             assert body["score"] == 80  # 判分不受影响
             assert body["analysis"] is None  # 分析被优雅跳过
             mock_exam.analyze_weaknesses.assert_not_called()
+        finally:
+            gate.release()
+
+    def test_analysis_503_when_gate_full(self, client_with_exam, monkeypatch):
+        """GET 分析端点走并发闸门：闸满快速失败，不消耗 LLM 配额"""
+        client, mock_exam = client_with_exam
+        gate = install_gate(monkeypatch, 1, 0.2)
+        assert gate.acquire()
+        try:
+            resp = client.get("/api/exam/analysis/s1")
+            assert resp.status_code == 503
+            assert resp.json()["detail"] == "当前查询人数较多，请稍后重试"
+            mock_exam.get_analysis_cached.assert_not_called()
         finally:
             gate.release()
 

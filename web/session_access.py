@@ -18,6 +18,20 @@ def visitor_id(request: Request) -> str | None:
     return request.cookies.get("aigc_visitor")
 
 
+def resolve_owner(request: Request) -> tuple[str, str] | None:
+    """配置/数据归属：登录用户 ('user', str(id)) 优先，次访客 ('visitor', vid)；都无返回 None。
+
+    LLM 自配端点（deps / settings 路由）与账号会话claim 共用这一条优先级规则。
+    """
+    user = deps.resolve_user(request)
+    if user:
+        return ("user", str(user["id"]))
+    visitor = visitor_id(request)
+    if visitor:
+        return ("visitor", visitor)
+    return None
+
+
 def bind_session(session_id: str, request: Request):
     """把会话绑定到当前访客（best-effort；tracker 不可用时静默跳过）"""
     tracker = deps._get_tracker()

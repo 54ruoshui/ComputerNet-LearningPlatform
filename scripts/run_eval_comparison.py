@@ -43,8 +43,9 @@ load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("eval_comparison")
 
-from openai import OpenAI
 from tenacity import retry, stop_after_attempt, wait_exponential, before_sleep_log
+
+from src.llm_factory import build_openai_client, get_default_llm_config
 
 from src.settings import get_settings
 

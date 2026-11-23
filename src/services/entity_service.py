@@ -54,8 +54,9 @@ class EntityService:
                 result = session.run("MATCH (e:Entity) WHERE e.name IS NOT NULL RETURN e.name AS name")
                 self._all_entity_names = sorted([r["name"] for r in result], key=len, reverse=True)
         except Exception as e:
+            # 异常不写缓存：空列表一旦缓存会负缓存到进程重启（如 Neo4j 短暂不可用）
             logger.error("获取实体名称失败", error=str(e))
-            self._all_entity_names = []
+            return []
         return self._all_entity_names
 
     @staticmethod

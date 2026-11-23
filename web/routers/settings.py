@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from src.llm_factory import LLMEndpointConfig, build_openai_client, get_default_llm_config
 from web import deps
 from web.schemas import LLMSettingsRequest
-from web.session_access import visitor_id
+from web.session_access import resolve_owner
 
 logger = structlog.get_logger(__name__)
 
@@ -35,17 +35,6 @@ def _mask_key(key: str) -> str:
     return f"{key[:3]}***{key[-4:]}"
 
 
-def _resolve_owner(request: Request) -> tuple[str, str] | None:
-    """配置归属：登录用户优先，其次访客 cookie；两者皆无返回 None"""
-    user = deps.resolve_user(request)
-    if user:
-        return ("user", str(user["id"]))
-    visitor = visitor_id(request)
-    if visitor:
-        return ("visitor", visitor)
-    return None
-
-
 def _load_owner_config(request: Request) -> tuple[dict | None, str | None]:
     """读当前生效配置，返回 (config_row, source)；source ∈ {user, visitor, default}。
 
@@ -53,17 +42,13 @@ def _load_owner_config(request: Request) -> tuple[dict | None, str | None]:
     """
     tracker = deps._get_tracker()
     if tracker:
-        user = deps.resolve_user(request)
-        if user:
-            row = tracker.get_llm_config("user", str(user["id"]))
+        owner = resolve_owner(request)
+        if owner:
+            row = tracker.get_llm_config(owner[0], owner[1])
             if row:
-                return row, "user"
-            return None, "default"
-        visitor = visitor_id(request)
-        if visitor:
-            row = tracker.get_llm_config("visitor", visitor)
-            if row:
-                return row, "visitor"
+                return row, owner[0]
+            if owner[0] == "user":
+                return None, "default"
     return None, "default"
 
 
@@ -135,7 +120,7 @@ async def test_llm_settings(req: LLMSettingsRequest):
 async def put_llm_settings(req: LLMSettingsRequest, request: Request):
     cfg = _resolve_endpoint(req)
 
-    owner = _resolve_owner(request)
+    owner = resolve_owner(request)
     if owner is None:
         raise HTTPException(status_code=401, detail="无法识别身份（访客 cookie 缺失），请刷新页面重试")
     tracker = deps._get_tracker()
@@ -168,7 +153,7 @@ async def put_llm_settings(req: LLMSettingsRequest, request: Request):
 
 @router.delete("/llm")
 def delete_llm_settings(request: Request):
-    owner = _resolve_owner(request)
+    owner = resolve_owner(request)
     if owner is None:
         raise HTTPException(status_code=401, detail="无法识别身份（访客 cookie 缺失），请刷新页面重试")
     tracker = deps._get_tracker()

@@ -18,12 +18,17 @@ class FakeSession:
 
     def run(self, query, params=None):
         if ")-[r]-(neighbor" in query:
-            # 每个 core 命中 3 个邻居（真实查询 LIMIT 3），全集覆盖全部邻居
-            idx = int(str(params["src"])[4:])
-            names = [self._neighbor_names[(idx + k) % len(self._neighbor_names)] for k in range(3)]
-            return FakeResult([{"name": n, "labels": ["Entity"], "description": ""} for n in names])
+            # 批量 UNWIND：每个 core 命中 3 个邻居（真实查询 collect[..3]），全集覆盖全部邻居
+            names = []
+            for src in params["sources"]:
+                idx = int(str(src)[4:])
+                names.extend(self._neighbor_names[(idx + k) % len(self._neighbor_names)] for k in range(3))
+            return FakeResult([{"name": n} for n in names])
         if ")-[r]->(n2)" in query:
             return FakeResult(self._rels)
+        if "UNWIND $names" in query:
+            # 批量详情查询：每个名字都命中，返回同一份节点属性
+            return FakeResult([dict(self._node, query_name=nm) for nm in params["names"]])
         return FakeResult([self._node])
 
 

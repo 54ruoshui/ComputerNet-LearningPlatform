@@ -292,7 +292,11 @@ class MasteryTracker:
         return {row[0]: bool(row[1]) for row in rows}
 
     def get_mastery_summary(self, student_id: str) -> Dict:
-        mastery = self.get_mastery(student_id)
+        return self.build_mastery_summary(self.get_mastery(student_id))
+
+    @staticmethod
+    def build_mastery_summary(mastery: Dict[str, bool]) -> Dict:
+        """由掌握表构建汇总（纯计算，供已持有 mastery 的调用方复用、免二次查询）"""
         mastered_names = [k for k, v in mastery.items() if v]
         unmastered_names = [k for k, v in mastery.items() if not v]
         return {
@@ -442,21 +446,10 @@ class MasteryTracker:
             **current,
         }
 
-    def get_review_state(self, student_id: str) -> List[dict]:
-        """获取学生的全部复习状态（含当前保留率等实时计算字段）"""
-        now = datetime.now()
-        with self._lock:
-            rows = self.conn.execute(
-                """SELECT entity_name, review_count, last_review_at, next_review_at,
-                          half_life, ease_factor
-                   FROM review_state WHERE student_id = ?
-                   ORDER BY last_review_at DESC""",
-                (student_id,),
-            ).fetchall()
-
+    def _review_rows_to_states(self, rows, now) -> List[dict]:
+        """review_state 查询行 → 含实时保留率字段的状态列表（纯计算，锁外执行）"""
         result = []
-        for row in rows:
-            entity_name, review_count, last_at, next_at, half_life, ef = row
+        for entity_name, review_count, last_at, next_at, half_life, ef in rows:
             current = self._scheduler.get_current_state(
                 half_life=half_life,
                 last_review_at=last_at,
@@ -474,6 +467,19 @@ class MasteryTracker:
                 **current,
             })
         return result
+
+    def get_review_state(self, student_id: str) -> List[dict]:
+        """获取学生的全部复习状态（含当前保留率等实时计算字段）"""
+        now = datetime.now()
+        with self._lock:
+            rows = self.conn.execute(
+                """SELECT entity_name, review_count, last_review_at, next_review_at,
+                          half_life, ease_factor
+                   FROM review_state WHERE student_id = ?
+                   ORDER BY last_review_at DESC""",
+                (student_id,),
+            ).fetchall()
+        return self._review_rows_to_states(rows, now)
 
     def get_due_reviews(
         self, student_id: str, lookahead_hours: float = 48, limit: int = 50
@@ -498,212 +504,189 @@ class MasteryTracker:
                 (student_id, cutoff, limit),
             ).fetchall()
 
-        result = []
-        total = 0
-        for row in rows:
-            entity_name, review_count, last_at, next_at, half_life, ef = row
-            current = self._scheduler.get_current_state(
-                half_life=half_life,
-                last_review_at=last_at,
-                next_review_at=next_at,
-                review_count=review_count,
-                now=now,
-            )
-            result.append({
-                "entity_name": entity_name,
-                "review_count": review_count,
-                "last_review_at": last_at,
-                "next_review_at": next_at,
-                "half_life": round(half_life, 2),
-                "ease_factor": round(ef, 2),
-                **current,
-            })
-            total += 1
-
+        result = self._review_rows_to_states(rows, now)
         result.sort(key=lambda x: x["urgency"], reverse=True)
         return result
 
-    def get_review_stats(self, student_id: str) -> dict:
-        """获取学习效果统计数据"""
-        now = datetime.now()
-        with self._lock:
-            # 复习状态总数
-            state_count = self.conn.execute(
-                "SELECT COUNT(*) FROM review_state WHERE student_id = ?",
-                (student_id,),
-            ).fetchone()[0]
+    # get_review_stats 按统计域拆分的私有方法：全部在 get_review_stats 的
+    # 单次持锁内调用（锁不可重入，勿在锁内再次 with self._lock）
 
-            # 复习事件总数
-            total_events = self.conn.execute(
-                "SELECT COUNT(*) FROM review_events WHERE student_id = ?",
-                (student_id,),
-            ).fetchone()[0]
+    def _stats_counts(self, student_id: str, now) -> dict:
+        """计数类：实体/事件总数、时间窗复习次数、当前到期数"""
+        state_count = self.conn.execute(
+            "SELECT COUNT(*) FROM review_state WHERE student_id = ?",
+            (student_id,),
+        ).fetchone()[0]
+        # 事件总数 + 今日/近 7 天/近 30 天合并为一条条件聚合
+        # （recorded_at 为 SQLite UTC 格式，统一用 SQL 截断）
+        win_row = self.conn.execute(
+            """SELECT
+                   COUNT(*),
+                   SUM(CASE WHEN recorded_at >= datetime('now', 'start of day') THEN 1 ELSE 0 END),
+                   SUM(CASE WHEN recorded_at >= datetime('now', '-7 days') THEN 1 ELSE 0 END),
+                   SUM(CASE WHEN recorded_at >= datetime('now', '-30 days') THEN 1 ELSE 0 END)
+               FROM review_events WHERE student_id = ?""",
+            (student_id,),
+        ).fetchone()
+        due_now = self.conn.execute(
+            """SELECT COUNT(*) FROM review_state
+               WHERE student_id = ? AND next_review_at <= ?""",
+            (student_id, now.isoformat()),
+        ).fetchone()[0]
+        return {
+            "total_entities": state_count,
+            "total_reviews": win_row[0] or 0,
+            "today_reviews": win_row[1] or 0,
+            "reviews_7d": win_row[2] or 0,
+            "reviews_30d": win_row[3] or 0,
+            "due_now": due_now,
+        }
 
-            # 今日/近 7 天/近 30 天复习次数（recorded_at 为 SQLite UTC 格式，统一用 SQL 截断）
-            today_events = self.conn.execute(
-                """SELECT COUNT(*) FROM review_events
-                   WHERE student_id = ? AND recorded_at >= datetime('now', 'start of day')""",
-                (student_id,),
-            ).fetchone()[0]
-            events_7d = self.conn.execute(
-                """SELECT COUNT(*) FROM review_events
-                   WHERE student_id = ? AND recorded_at >= datetime('now', '-7 days')""",
-                (student_id,),
-            ).fetchone()[0]
-            events_30d = self.conn.execute(
-                """SELECT COUNT(*) FROM review_events
-                   WHERE student_id = ? AND recorded_at >= datetime('now', '-30 days')""",
-                (student_id,),
-            ).fetchone()[0]
-
-            # 平均保留率 + 保留率分布（基于实际经过时间）
-            rows = self.conn.execute(
-                "SELECT half_life, last_review_at FROM review_state WHERE student_id = ?",
-                (student_id,),
-            ).fetchall()
-            retention_dist = {"牢固": 0, "正常": 0, "薄弱": 0, "需复习": 0}
-            if rows:
-                total_retention = 0.0
-                for hl, last_at in rows:
-                    if last_at:
-                        try:
-                            last_review = datetime.fromisoformat(last_at)
-                            elapsed = (now - last_review).total_seconds() / 3600
-                        except (ValueError, TypeError):
-                            elapsed = 0
-                    else:
+    def _stats_retention(self, student_id: str, now) -> dict:
+        """平均保留率 + 保留率分布 + 平均半衰期（基于实际经过时间）"""
+        rows = self.conn.execute(
+            "SELECT half_life, last_review_at FROM review_state WHERE student_id = ?",
+            (student_id,),
+        ).fetchall()
+        retention_dist = {"牢固": 0, "正常": 0, "薄弱": 0, "需复习": 0}
+        if rows:
+            total_retention = 0.0
+            for hl, last_at in rows:
+                if last_at:
+                    try:
+                        last_review = datetime.fromisoformat(last_at)
+                        elapsed = (now - last_review).total_seconds() / 3600
+                    except (ValueError, TypeError):
                         elapsed = 0
-                    r = calculate_retention(hl, elapsed)
-                    total_retention += r
-                    retention_dist[get_retention_label(r)] += 1
-                avg_retention = total_retention / len(rows)
-            else:
-                avg_retention = 0
+                else:
+                    elapsed = 0
+                r = calculate_retention(hl, elapsed)
+                total_retention += r
+                retention_dist[get_retention_label(r)] += 1
+            avg_retention = total_retention / len(rows)
+        else:
+            avg_retention = 0
+        avg_half_life = self.conn.execute(
+            "SELECT AVG(half_life) FROM review_state WHERE student_id = ?",
+            (student_id,),
+        ).fetchone()[0] or 0.0
+        return {
+            "avg_retention": round(avg_retention, 4),
+            "retention_distribution": retention_dist,
+            "avg_half_life": round(avg_half_life, 2),
+            "avg_half_life_days": round(avg_half_life / 24, 1),
+        }
 
-            # 平均半衰期（当前记忆稳定性）
-            avg_hl_row = self.conn.execute(
-                "SELECT AVG(half_life) FROM review_state WHERE student_id = ?",
-                (student_id,),
-            ).fetchone()
-            avg_half_life = avg_hl_row[0] or 0.0
+    def _stats_quality_success(self, student_id: str) -> dict:
+        """回忆质量分布 + 成功率 + 稳定性趋势 + 校准分析"""
+        quality_dist = {}
+        for q_row in self.conn.execute(
+            "SELECT quality, COUNT(*) as cnt FROM review_events WHERE student_id = ? GROUP BY quality",
+            (student_id,),
+        ).fetchall():
+            quality_dist[str(q_row[0])] = q_row[1]
 
-            # 按质量分布
-            quality_dist = {}
-            for q_row in self.conn.execute(
-                "SELECT quality, COUNT(*) as cnt FROM review_events WHERE student_id = ? GROUP BY quality",
-                (student_id,),
-            ).fetchall():
-                quality_dist[str(q_row[0])] = q_row[1]
+        # 回忆成功率：全程 + 近 7 天 vs 前 7 天
+        sr_row = self.conn.execute(
+            """SELECT
+                   AVG(CASE WHEN quality >= 3 THEN 1.0 ELSE 0.0 END),
+                   AVG(CASE WHEN recorded_at >= datetime('now', '-7 days')
+                            THEN CASE WHEN quality >= 3 THEN 1.0 ELSE 0.0 END END),
+                   AVG(CASE WHEN recorded_at < datetime('now', '-7 days')
+                             AND recorded_at >= datetime('now', '-14 days')
+                            THEN CASE WHEN quality >= 3 THEN 1.0 ELSE 0.0 END END)
+               FROM review_events WHERE student_id = ?""",
+            (student_id,),
+        ).fetchone()
+        success_rate = round(sr_row[0], 4) if sr_row[0] is not None else 0.0
+        success_rate_7d = round(sr_row[1], 4) if sr_row[1] is not None else None
+        success_rate_prev_7d = round(sr_row[2], 4) if sr_row[2] is not None else None
 
-            # 回忆成功率：全程 + 近 7 天 vs 前 7 天
-            sr_row = self.conn.execute(
-                """SELECT
-                       AVG(CASE WHEN quality >= 3 THEN 1.0 ELSE 0.0 END),
-                       AVG(CASE WHEN recorded_at >= datetime('now', '-7 days')
-                                THEN CASE WHEN quality >= 3 THEN 1.0 ELSE 0.0 END END),
-                       AVG(CASE WHEN recorded_at < datetime('now', '-7 days')
-                                 AND recorded_at >= datetime('now', '-14 days')
-                                THEN CASE WHEN quality >= 3 THEN 1.0 ELSE 0.0 END END)
-                   FROM review_events WHERE student_id = ?""",
-                (student_id,),
-            ).fetchone()
-            success_rate = round(sr_row[0], 4) if sr_row[0] is not None else 0.0
-            success_rate_7d = round(sr_row[1], 4) if sr_row[1] is not None else None
-            success_rate_prev_7d = round(sr_row[2], 4) if sr_row[2] is not None else None
+        # 稳定性趋势：近 7 天 vs 前 7 天复习后的平均半衰期
+        st_row = self.conn.execute(
+            """SELECT
+                   AVG(CASE WHEN recorded_at >= datetime('now', '-7 days')
+                            THEN half_life_after END),
+                   AVG(CASE WHEN recorded_at < datetime('now', '-7 days')
+                             AND recorded_at >= datetime('now', '-14 days')
+                            THEN half_life_after END)
+               FROM review_events
+               WHERE student_id = ? AND half_life_after IS NOT NULL""",
+            (student_id,),
+        ).fetchone()
+        stability_trend = {
+            "recent_avg_half_life": round(st_row[0], 2) if st_row[0] is not None else None,
+            "prev_avg_half_life": round(st_row[1], 2) if st_row[1] is not None else None,
+        }
 
-            # 稳定性趋势：近 7 天 vs 前 7 天复习后的平均半衰期
-            st_row = self.conn.execute(
-                """SELECT
-                       AVG(CASE WHEN recorded_at >= datetime('now', '-7 days')
-                                THEN half_life_after END),
-                       AVG(CASE WHEN recorded_at < datetime('now', '-7 days')
-                                 AND recorded_at >= datetime('now', '-14 days')
-                                THEN half_life_after END)
-                   FROM review_events
-                   WHERE student_id = ? AND half_life_after IS NOT NULL""",
-                (student_id,),
-            ).fetchone()
-            stability_trend = {
-                "recent_avg_half_life": round(st_row[0], 2) if st_row[0] is not None else None,
-                "prev_avg_half_life": round(st_row[1], 2) if st_row[1] is not None else None,
-            }
+        # 校准分析：成功/遗忘复习时的平均预测保留率
+        cal_row = self.conn.execute(
+            """SELECT
+                   AVG(CASE WHEN quality >= 3 THEN predicted_retention END),
+                   AVG(CASE WHEN quality < 3 THEN predicted_retention END),
+                   COUNT(predicted_retention)
+               FROM review_events
+               WHERE student_id = ? AND predicted_retention IS NOT NULL""",
+            (student_id,),
+        ).fetchone()
+        calibration = {
+            "avg_predicted_when_recalled": round(cal_row[0], 4) if cal_row[0] is not None else None,
+            "avg_predicted_when_lapsed": round(cal_row[1], 4) if cal_row[1] is not None else None,
+            "sampled_events": cal_row[2],
+        }
+        return {
+            "quality_distribution": quality_dist,
+            "success_rate": success_rate,
+            "success_rate_7d": success_rate_7d,
+            "success_rate_prev_7d": success_rate_prev_7d,
+            "stability_trend": stability_trend,
+            "calibration": calibration,
+        }
 
-            # 校准分析：成功/遗忘复习时的平均预测保留率
-            cal_row = self.conn.execute(
-                """SELECT
-                       AVG(CASE WHEN quality >= 3 THEN predicted_retention END),
-                       AVG(CASE WHEN quality < 3 THEN predicted_retention END),
-                       COUNT(predicted_retention)
-                   FROM review_events
-                   WHERE student_id = ? AND predicted_retention IS NOT NULL""",
-                (student_id,),
-            ).fetchone()
-            calibration = {
-                "avg_predicted_when_recalled": round(cal_row[0], 4) if cal_row[0] is not None else None,
-                "avg_predicted_when_lapsed": round(cal_row[1], 4) if cal_row[1] is not None else None,
-                "sampled_events": cal_row[2],
-            }
-
-            # 每日趋势（近 30 天）
-            daily_trend = []
+    def _stats_trend_forecast(self, student_id: str, now) -> dict:
+        """每日趋势（近 30 天）+ 未来 7 天复习负荷预测（过期的计入今天）"""
+        daily_trend = [
+            {"date": d_row[0], "count": d_row[1]}
             for d_row in self.conn.execute(
                 """SELECT date(recorded_at) as day, COUNT(*) as cnt
                    FROM review_events
                    WHERE student_id = ? AND recorded_at >= datetime('now', '-30 days')
                    GROUP BY day ORDER BY day""",
                 (student_id,),
-            ).fetchall():
-                daily_trend.append({"date": d_row[0], "count": d_row[1]})
+            ).fetchall()
+        ]
+        forecast_7d = [
+            {"date": (now + timedelta(days=i)).strftime("%Y-%m-%d"), "count": 0, "is_today": i == 0}
+            for i in range(7)
+        ]
+        bucket_by_date = {b["date"]: b for b in forecast_7d}
+        for (next_at,) in self.conn.execute(
+            """SELECT next_review_at FROM review_state
+               WHERE student_id = ? AND next_review_at <= ?""",
+            (student_id, (now + timedelta(days=7)).isoformat()),
+        ).fetchall():
+            try:
+                next_dt = datetime.fromisoformat(next_at)
+            except (ValueError, TypeError):
+                continue
+            if next_dt <= now:
+                forecast_7d[0]["count"] += 1
+            else:
+                day_str = next_dt.strftime("%Y-%m-%d")
+                if day_str in bucket_by_date:
+                    bucket_by_date[day_str]["count"] += 1
+        return {"daily_trend": daily_trend, "forecast_7d": forecast_7d}
 
-            # 未来 7 天复习负荷预测（过期的计入今天）
-            forecast_7d = [
-                {"date": (now + timedelta(days=i)).strftime("%Y-%m-%d"), "count": 0, "is_today": i == 0}
-                for i in range(7)
-            ]
-            bucket_by_date = {b["date"]: b for b in forecast_7d}
-            for (next_at,) in self.conn.execute(
-                """SELECT next_review_at FROM review_state
-                   WHERE student_id = ? AND next_review_at <= ?""",
-                (student_id, (now + timedelta(days=7)).isoformat()),
-            ).fetchall():
-                try:
-                    next_dt = datetime.fromisoformat(next_at)
-                except (ValueError, TypeError):
-                    continue
-                if next_dt <= now:
-                    forecast_7d[0]["count"] += 1
-                else:
-                    day_str = next_dt.strftime("%Y-%m-%d")
-                    if day_str in bucket_by_date:
-                        bucket_by_date[day_str]["count"] += 1
-
-            # 待复习数
-            due_now = self.conn.execute(
-                """SELECT COUNT(*) FROM review_state
-                   WHERE student_id = ? AND next_review_at <= ?""",
-                (student_id, now.isoformat()),
-            ).fetchone()[0]
-
-        return {
-            "total_entities": state_count,
-            "total_reviews": total_events,
-            "today_reviews": today_events,
-            "reviews_7d": events_7d,
-            "reviews_30d": events_30d,
-            "due_now": due_now,
-            "avg_retention": round(avg_retention, 4),
-            "quality_distribution": quality_dist,
-            "daily_trend": daily_trend,
-            "success_rate": success_rate,
-            "success_rate_7d": success_rate_7d,
-            "success_rate_prev_7d": success_rate_prev_7d,
-            "retention_distribution": retention_dist,
-            "avg_half_life": round(avg_half_life, 2),
-            "avg_half_life_days": round(avg_half_life / 24, 1),
-            "stability_trend": stability_trend,
-            "forecast_7d": forecast_7d,
-            "calibration": calibration,
-        }
+    def get_review_stats(self, student_id: str) -> dict:
+        """获取学习效果统计数据（全部查询在单次持锁内完成）"""
+        now = datetime.now()
+        with self._lock:
+            stats = {}
+            stats.update(self._stats_counts(student_id, now))
+            stats.update(self._stats_retention(student_id, now))
+            stats.update(self._stats_quality_success(student_id))
+            stats.update(self._stats_trend_forecast(student_id, now))
+        return stats
 
     # ==================== 考试结果追踪 ====================
 
@@ -815,61 +798,43 @@ class MasteryTracker:
             ],
         }
 
+    # 薄弱点统计的三个维度列（列名固定集合，仅供 SQL 拼接，非用户输入）
+    _WEAK_POINT_COLUMNS = ("layer", "difficulty", "chapter")
+
+    def _error_counts(self, session_id: str) -> dict:
+        """按 layer/difficulty/chapter 统计该 session 全部考试错题数。
+
+        单条 UNION ALL 查询（原来 3 条逐维度查询）；需在持锁状态下调用。
+        """
+        sql = " UNION ALL ".join(
+            f"""SELECT '{col}' AS category, ad.{col} AS value, COUNT(*) AS cnt
+                FROM exam_answer_details ad
+                JOIN exam_results er ON ad.result_id = er.id
+                WHERE er.session_id = ? AND ad.is_correct = 0 AND ad.{col} != ''
+                GROUP BY ad.{col}"""
+            for col in self._WEAK_POINT_COLUMNS
+        )
+        rows = self.conn.execute(
+            sql, (session_id,) * len(self._WEAK_POINT_COLUMNS)
+        ).fetchall()
+        counts = {col: {} for col in self._WEAK_POINT_COLUMNS}
+        for category, value, cnt in rows:
+            counts[category][value] = cnt
+        return counts
+
     def update_weak_point_profile(self, session_id: str):
         """汇总该 session 所有考试的错误记录，更新薄弱点画像"""
         now = datetime.now().isoformat()
         with self._lock:
-            # 汇总所有错误按 layer
-            for row in self.conn.execute(
-                """SELECT ad.layer, COUNT(*) as cnt
-                   FROM exam_answer_details ad
-                   JOIN exam_results er ON ad.result_id = er.id
-                   WHERE er.session_id = ? AND ad.is_correct = 0 AND ad.layer != ''
-                   GROUP BY ad.layer""",
-                (session_id,),
-            ).fetchall():
-                self.conn.execute(
-                    """INSERT INTO weak_point_profile (session_id, category, category_value, error_count, updated_at)
-                       VALUES (?, 'layer', ?, ?, ?)
-                       ON CONFLICT(session_id, category, category_value)
-                       DO UPDATE SET error_count = excluded.error_count, updated_at = excluded.updated_at""",
-                    (session_id, row[0], row[1], now),
-                )
-
-            # 汇总所有错误按 difficulty
-            for row in self.conn.execute(
-                """SELECT ad.difficulty, COUNT(*) as cnt
-                   FROM exam_answer_details ad
-                   JOIN exam_results er ON ad.result_id = er.id
-                   WHERE er.session_id = ? AND ad.is_correct = 0 AND ad.difficulty != ''
-                   GROUP BY ad.difficulty""",
-                (session_id,),
-            ).fetchall():
-                self.conn.execute(
-                    """INSERT INTO weak_point_profile (session_id, category, category_value, error_count, updated_at)
-                       VALUES (?, 'difficulty', ?, ?, ?)
-                       ON CONFLICT(session_id, category, category_value)
-                       DO UPDATE SET error_count = excluded.error_count, updated_at = excluded.updated_at""",
-                    (session_id, row[0], row[1], now),
-                )
-
-            # 汇总所有错误按 chapter
-            for row in self.conn.execute(
-                """SELECT ad.chapter, COUNT(*) as cnt
-                   FROM exam_answer_details ad
-                   JOIN exam_results er ON ad.result_id = er.id
-                   WHERE er.session_id = ? AND ad.is_correct = 0 AND ad.chapter != ''
-                   GROUP BY ad.chapter""",
-                (session_id,),
-            ).fetchall():
-                self.conn.execute(
-                    """INSERT INTO weak_point_profile (session_id, category, category_value, error_count, updated_at)
-                       VALUES (?, 'chapter', ?, ?, ?)
-                       ON CONFLICT(session_id, category, category_value)
-                       DO UPDATE SET error_count = excluded.error_count, updated_at = excluded.updated_at""",
-                    (session_id, row[0], row[1], now),
-                )
-
+            for category, values in self._error_counts(session_id).items():
+                for value, cnt in values.items():
+                    self.conn.execute(
+                        """INSERT INTO weak_point_profile (session_id, category, category_value, error_count, updated_at)
+                           VALUES (?, ?, ?, ?, ?)
+                           ON CONFLICT(session_id, category, category_value)
+                           DO UPDATE SET error_count = excluded.error_count, updated_at = excluded.updated_at""",
+                        (session_id, category, value, cnt, now),
+                    )
             self.conn.commit()
 
     def get_weak_point_profile(self, session_id: str) -> dict:
@@ -892,43 +857,11 @@ class MasteryTracker:
     def get_exam_error_stats(self, session_id: str) -> dict:
         """返回按层次/难度/章节的错误统计（用于前端图表）"""
         with self._lock:
-            by_layer = {}
-            for row in self.conn.execute(
-                """SELECT ad.layer, COUNT(*) as cnt
-                   FROM exam_answer_details ad
-                   JOIN exam_results er ON ad.result_id = er.id
-                   WHERE er.session_id = ? AND ad.is_correct = 0 AND ad.layer != ''
-                   GROUP BY ad.layer""",
-                (session_id,),
-            ).fetchall():
-                by_layer[row[0]] = row[1]
-
-            by_difficulty = {}
-            for row in self.conn.execute(
-                """SELECT ad.difficulty, COUNT(*) as cnt
-                   FROM exam_answer_details ad
-                   JOIN exam_results er ON ad.result_id = er.id
-                   WHERE er.session_id = ? AND ad.is_correct = 0 AND ad.difficulty != ''
-                   GROUP BY ad.difficulty""",
-                (session_id,),
-            ).fetchall():
-                by_difficulty[row[0]] = row[1]
-
-            by_chapter = {}
-            for row in self.conn.execute(
-                """SELECT ad.chapter, COUNT(*) as cnt
-                   FROM exam_answer_details ad
-                   JOIN exam_results er ON ad.result_id = er.id
-                   WHERE er.session_id = ? AND ad.is_correct = 0 AND ad.chapter != ''
-                   GROUP BY ad.chapter""",
-                (session_id,),
-            ).fetchall():
-                by_chapter[row[0]] = row[1]
-
+            counts = self._error_counts(session_id)
         return {
-            "by_layer": by_layer,
-            "by_difficulty": by_difficulty,
-            "by_chapter": by_chapter,
+            "by_layer": counts["layer"],
+            "by_difficulty": counts["difficulty"],
+            "by_chapter": counts["chapter"],
         }
 
     def get_last_wrong_details(self, session_id: str) -> list:

@@ -10,11 +10,11 @@ from typing import Dict, List, Optional
 
 import structlog
 
-from src.llm_factory import build_openai_client, get_default_llm_config
+from src.llm_factory import build_openai_client, get_default_llm_config, strip_code_fence
 
 logger = structlog.get_logger(__name__)
 
-# 与 quiz_service.VALID_LAYERS 一致，固定顺序保证抽卷稳定
+# 与 src.constants.VALID_LAYERS（前 5 层）一致，固定顺序保证抽卷稳定
 MCQ_LAYERS = ["物理层", "数据链路层", "网络层", "传输层", "应用层"]
 
 # 被试码字符表：去掉易混淆字符（0/O、1/I/L），6 位约 8.9 亿组合，防枚举爆破
@@ -390,11 +390,7 @@ class TrialService:
                 temperature=0.3,
                 max_tokens=2048,
             )
-            content = response.choices[0].message.content.strip()
-            if content.startswith("```"):
-                content = content.split("\n", 1)[1]
-                if content.endswith("```"):
-                    content = content[:-3]
+            content = strip_code_fence(response.choices[0].message.content)
             return content.strip()
         except Exception as e:
             logger.warning("LLM 试用评估报告生成失败", error=str(e))

@@ -43,6 +43,23 @@ def _empty_graph() -> dict:
     return {"nodes": [], "relationships": []}
 
 
+def _parse_knowledge_search_content(content) -> tuple[dict | None, int]:
+    """解析 knowledge_search 工具输出内容。
+
+    返回 (含节点的 graph_data 或 None, 上下文字符长度)；解析失败按原文长度计上下文。
+    """
+    try:
+        parsed = json.loads(content)
+    except (json.JSONDecodeError, TypeError):
+        return None, len(content) if content else 0
+    if isinstance(parsed, dict) and "graph_data" in parsed:
+        gd = parsed["graph_data"]
+        return (gd if isinstance(gd, dict) and gd.get("nodes") else None), len(
+            parsed.get("context", "")
+        )
+    return None, len(content) if content else 0
+
+
 # 兜底重试的用户消息标记：get_session_history 据此过滤，避免内部重试泄漏为可见用户消息
 _FALLBACK_RETRY_MARKER = "请基于上述知识图谱检索上下文，重新回答我刚才的问题。"
 
@@ -198,6 +215,12 @@ class GraphRAGAgent:
             self.checkpointer = MemorySaver()
         self._sessions: set = set()
 
+        # 流式路径的懒建共享资源（_ensure_async_agent 填充，close() 统一清理）：
+        # 每 token 流原先都要新建 aiosqlite 连接 + AsyncSqliteSaver + agent，纯浪费
+        self._async_conn = None
+        self._async_saver = None
+        self._async_agent = None
+
         # 构建工具（闭包绑定服务）
         self.tools = make_tools(self._entity_retriever, self._stats_service)
 
@@ -328,19 +351,11 @@ class GraphRAGAgent:
             graph_data = _empty_graph()
             context_length = 0
             for msg in messages:
-                if isinstance(msg, ToolMessage):
-                    if msg.name == "knowledge_search":
-                        try:
-                            parsed = json.loads(msg.content)
-                            if isinstance(parsed, dict) and "graph_data" in parsed:
-                                gd = parsed["graph_data"]
-                                if gd.get("nodes"):
-                                    graph_data = gd
-                                context_length += len(parsed.get("context", ""))
-                            else:
-                                context_length += len(msg.content) if msg.content else 0
-                        except (json.JSONDecodeError, TypeError):
-                            context_length += len(msg.content) if msg.content else 0
+                if isinstance(msg, ToolMessage) and msg.name == "knowledge_search":
+                    gd, ctx_len = _parse_knowledge_search_content(msg.content)
+                    context_length += ctx_len
+                    if gd:
+                        graph_data = gd
 
             # 兜底：模型整轮未发起任何工具调用（如模型端不返回 tool_calls）时预检索，
             # 避免检索链路静默失效
@@ -420,56 +435,63 @@ class GraphRAGAgent:
             logger.error("流式查询失败", error=str(e), session_id=session_id)
             yield _sse("error", {"msg": str(e)})
 
+    async def _ensure_async_agent(self):
+        """流式路径的 agent/checkpointer 复用：进程内单建一次。
+
+        aiosqlite 单线程队列天然串行化并发 checkpoint 读写；SSE 断连只结束
+        本次流不关共享连接，连接由 close() 统一清理。
+        """
+        if self._async_agent is None:
+            import aiosqlite as _aiosqlite
+            self._async_conn = _aiosqlite.connect(self.config.sqlite_db_path, timeout=30)
+            self._async_saver = AsyncSqliteSaver(self._async_conn)
+            await self._async_saver.setup()
+            self._async_agent = create_react_agent(
+                model=self.llm, tools=self.tools,
+                prompt=self._build_system_prompt(),
+                checkpointer=self._async_saver,
+            )
+        return self._async_agent
+
     async def _do_stream(self, question: str, messages: list, config: dict, meta: dict):
-        import aiosqlite as _aiosqlite
-        _conn = _aiosqlite.connect(self.config.sqlite_db_path, timeout=30)
-        _checkpointer = AsyncSqliteSaver(_conn)
-        await _checkpointer.setup()
-        _agent = create_react_agent(
-            model=self.llm, tools=self.tools,
-            prompt=self._build_system_prompt(),
-            checkpointer=_checkpointer,
-        )
+        _agent = await self._ensure_async_agent()
         saw_tool = False
-        try:
-            async for event in _agent.astream_events(
-                {"messages": messages}, config, version="v2"
-            ):
-                kind = event.get("event", "")
+        async for event in _agent.astream_events(
+            {"messages": messages}, config, version="v2"
+        ):
+            kind = event.get("event", "")
 
-                if kind == "on_tool_start":
-                    saw_tool = True
-                    tool_name = event.get("name", "")
-                    yield _sse("status", {"msg": f"检索中：{tool_name}..."})
+            if kind == "on_tool_start":
+                saw_tool = True
+                tool_name = event.get("name", "")
+                yield _sse("status", {"msg": f"检索中：{tool_name}..."})
 
-                elif kind == "on_tool_end":
-                    if event.get("name") == "knowledge_search":
-                        output = event.get("data", {}).get("output")
-                        try:
-                            content = output.content if hasattr(output, "content") else str(output)
-                            parsed = json.loads(content)
-                            if isinstance(parsed, dict) and "graph_data" in parsed:
-                                gd = parsed["graph_data"]
-                                if gd.get("nodes"):
-                                    yield _sse("graph", gd)
-                        except (json.JSONDecodeError, TypeError, AttributeError):
-                            pass
+            elif kind == "on_tool_end":
+                if event.get("name") == "knowledge_search":
+                    output = event.get("data", {}).get("output")
+                    try:
+                        content = output.content if hasattr(output, "content") else str(output)
+                        gd, _ = _parse_knowledge_search_content(content)
+                        if gd:
+                            yield _sse("graph", gd)
+                    except (TypeError, AttributeError):
+                        pass
 
-                elif kind == "on_chat_model_stream":
-                    chunk = event.get("data", {}).get("chunk")
-                    if chunk and hasattr(chunk, "content") and chunk.content:
-                        yield _sse("token", {"content": chunk.content})
+            elif kind == "on_chat_model_stream":
+                chunk = event.get("data", {}).get("chunk")
+                if chunk and hasattr(chunk, "content") and chunk.content:
+                    yield _sse("token", {"content": chunk.content})
 
-            # 兜底：整轮无工具调用时补发预检索结果（token 已流出，无法重答，
-            # 但保证图谱面板有数据且失效可被观测）
-            if not saw_tool:
-                fb = self._pre_retrieve(question, config.get("configurable", {}).get("thread_id"))
-                if fb:
-                    if fb["graph_data"].get("nodes"):
-                        yield _sse("graph", fb["graph_data"])
-                    meta["retrieval_fallback"] = True
-        finally:
-            await _conn.close()
+        # 兜底：整轮无工具调用时补发预检索结果（token 已流出，无法重答，
+        # 但保证图谱面板有数据且失效可被观测）
+        if not saw_tool:
+            thread_id = config.get("configurable", {}).get("thread_id")
+            # _pre_retrieve 内部是同步 Neo4j 查询，丢线程池避免阻塞事件循环（token 流卡顿）
+            fb = await asyncio.to_thread(self._pre_retrieve, question, thread_id)
+            if fb:
+                if fb["graph_data"].get("nodes"):
+                    yield _sse("graph", fb["graph_data"])
+                meta["retrieval_fallback"] = True
 
     # -------------------- 会话管理 --------------------
 
@@ -535,14 +557,58 @@ class GraphRAGAgent:
         self._sessions.add(session_id)
         return session_id
 
+    def list_session_headers(self) -> dict[str, dict]:
+        """每个 thread 的列表头部（标题/轮数）：单遍扫描 checkpointer 的最新 checkpoint。
+
+        替代会话列表端点逐会话 get_session_history 的 N+1（那会为每个会话
+        全量反序列化完整状态）。add_messages reducer 下 channel_values.messages
+        即全量消息列表。无 SQLite 后端时返回空 dict，调用方回退逐会话查询。
+        """
+        if not self._db_conn:
+            return {}
+        try:
+            latest: dict[str, tuple[str, object]] = {}
+            for ckpt in self.checkpointer.list(None):
+                tid = ckpt.config.get("configurable", {}).get("thread_id")
+                if not tid:
+                    continue
+                ts = (ckpt.checkpoint or {}).get("ts") or ""
+                if ts >= latest.get(tid, ("", None))[0]:
+                    channels = (ckpt.checkpoint or {}).get("channel_values", {}) or {}
+                    latest[tid] = (ts, channels.get("messages"))
+            return {
+                tid: header
+                for tid, (_, messages) in latest.items()
+                if (header := self._header_from_messages(messages)) is not None
+            }
+        except Exception as e:
+            logger.warning("从 checkpointer 提取会话头部失败", error=str(e))
+            return {}
+
+    @staticmethod
+    def _header_from_messages(messages) -> dict | None:
+        """由消息列表推导会话列表头部；无可展示消息返回 None"""
+        if not messages:
+            return None
+        if not any(isinstance(m, (HumanMessage, AIMessage)) for m in messages):
+            return None
+        user_rounds = [
+            m.content for m in messages
+            if isinstance(m, HumanMessage) and _FALLBACK_RETRY_MARKER not in m.content
+        ]
+        return {
+            "title": user_rounds[0].strip()[:60] if user_rounds else "新对话",
+            "rounds": len(user_rounds),
+        }
+
     def delete_session(self, session_id: str) -> bool:
         if self._db_conn:
             try:
                 self.checkpointer.delete_thread(session_id)
                 self._sessions.discard(session_id)
                 return True
-            except Exception:
-                pass
+            except Exception as e:
+                logger.warning("删除会话失败", error=str(e), session_id=session_id)
         existed = session_id in self._sessions
         self._sessions.discard(session_id)
         return existed
@@ -560,9 +626,37 @@ class GraphRAGAgent:
     def stats_service(self) -> GraphStatsService:
         return self._stats_service
 
+    def _close_async_conn(self):
+        """关闭流式路径的共享 aiosqlite 连接（close 是协程，按运行上下文调度）。
+
+        可能在事件循环内被调用（lifespan 关闭/引擎 evict），此时 create_task
+        尽力调度清理；循环退出前未跑完也无碍（WAL 已按事务落盘，OS 兜底回收）。
+        """
+        import asyncio
+
+        async def _close():
+            conn, self._async_conn = self._async_conn, None
+            self._async_saver = None
+            self._async_agent = None
+            if conn is not None:
+                try:
+                    await conn.close()
+                except Exception:
+                    pass
+
+        try:
+            asyncio.get_running_loop().create_task(_close())
+        except RuntimeError:
+            try:
+                asyncio.run(_close())
+            except Exception as e:
+                logger.warning("关闭流式 SQLite 连接失败", error=str(e))
+
     def close(self):
         if self._owns_driver and self.driver:
             self.driver.close()
+        if self._async_conn is not None:
+            self._close_async_conn()
         if self._db_conn:
             self._db_conn.close()
             logger.info("已关闭 SQLite 连接" if not self._owns_driver else "已关闭 Neo4j 及 SQLite 连接")

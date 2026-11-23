@@ -96,6 +96,9 @@ def agent_with_mocks(mock_entity_retriever, mock_stats_service):
         agent.checkpointer = MagicMock()
         agent._db_conn = None
         agent._sessions = {"existing-session"}
+        agent._async_conn = None
+        agent._async_saver = None
+        agent._async_agent = None
         agent.tools = make_tools(mock_entity_retriever, mock_stats_service)
         agent.agent = mock_agent
 

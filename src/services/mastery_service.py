@@ -64,8 +64,9 @@ class MasteryService:
             return ""
 
     def get_mastery(self, session_id: str) -> dict:
+        # get_mastery_summary 内部会再查一次 get_mastery；此处已有 mastery，直接构建免二次查询
         mastery = self._tracker.get_mastery(session_id)
-        summary = self._tracker.get_mastery_summary(session_id)
+        summary = self._tracker.build_mastery_summary(mastery)
         return {"mastery": mastery, "summary": summary}
 
     def set_mastery(self, session_id: str, entity_name: str, mastered: bool):

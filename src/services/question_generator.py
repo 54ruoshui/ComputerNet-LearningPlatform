@@ -7,23 +7,18 @@
 
 import json
 import random
-import re
 from typing import List, Optional
 
 import structlog
 
+from src.constants import LAYER_ALIASES, VALID_DIFFICULTIES, VALID_LAYERS
 from src.exceptions import LLMError
-from src.llm_factory import build_chat_openai, get_default_llm_config
+from src.llm_factory import build_chat_openai, get_default_llm_config, strip_code_fence
 from src.services.entity_service import EntityService
 
 logger = structlog.get_logger(__name__)
 
-VALID_LAYERS = {"物理层", "数据链路层", "网络层", "传输层", "应用层", "网络安全"}
-VALID_DIFFICULTIES = {"basic", "medium", "hard"}
 MAX_COUNT = 10
-
-# 图谱 Layer 节点用「运输层」（教材叫法），MCQ 子系统用「传输层」，两侧同义兼容
-LAYER_ALIASES = {"传输层": "运输层", "运输层": "传输层"}
 
 GENERATE_SYSTEM = (
     "你是一位计算机网络课程的命题专家，负责根据指定知识点编写高质量选择题。"
@@ -114,10 +109,7 @@ class QuestionGenerator:
         """剥 markdown 围栏 + 容错解析 JSON 数组"""
         if not content:
             return []
-        text = content.strip()
-        if text.startswith("```"):
-            text = re.sub(r"^```(?:json)?\s*", "", text)
-            text = re.sub(r"\s*```$", "", text)
+        text = strip_code_fence(content)
         try:
             data = json.loads(text)
             return data if isinstance(data, list) else []

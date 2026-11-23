@@ -2,7 +2,6 @@
 
 from typing import Optional
 
-import structlog
 from fastapi import APIRouter, HTTPException, Request
 
 from web import deps
@@ -13,8 +12,6 @@ from web.schemas import (
     ReviewRecordRequest,
 )
 from web.session_access import require_session_owner
-
-logger = structlog.get_logger(__name__)
 
 router = APIRouter(prefix="/api", tags=["mastery"])
 
@@ -53,69 +50,44 @@ def set_mastery_batch(req: MasteryBatchRequest, request: Request):
 def get_review_state(session_id: str, request: Request):
     service = _require_mastery("复习调度器未初始化")
     require_session_owner(session_id, request)
-    try:
-        return service.get_review_state(session_id)
-    except Exception as e:
-        logger.error("获取复习状态失败", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+    return service.get_review_state(session_id)
 
 
 @router.get("/review/due/{session_id}")
 def get_due_reviews(session_id: str, request: Request, lookahead: float = 48, limit: int = 50):
     service = _require_mastery("复习调度器未初始化")
     require_session_owner(session_id, request)
-    try:
-        return service.get_due_reviews(session_id, lookahead, limit)
-    except Exception as e:
-        logger.error("获取到期复习失败", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+    return service.get_due_reviews(session_id, lookahead, limit)
 
 
 @router.post("/review/record")
 def record_review(req: ReviewRecordRequest, request: Request):
     service = _require_mastery("复习调度器未初始化")
     require_session_owner(req.session_id, request)
-    try:
-        result = service.record_review(
-            req.session_id, req.entity_name, req.quality, req.event_type
-        )
-        return result
-    except Exception as e:
-        logger.error("记录复习失败", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+    return service.record_review(
+        req.session_id, req.entity_name, req.quality, req.event_type
+    )
 
 
 @router.get("/review/stats/{session_id}")
 def get_review_stats(session_id: str, request: Request):
     service = _require_mastery("复习调度器未初始化")
     require_session_owner(session_id, request)
-    try:
-        return service.get_review_stats(session_id)
-    except Exception as e:
-        logger.error("获取复习统计失败", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+    return service.get_review_stats(session_id)
 
 
 @router.post("/feedback")
 def submit_feedback(req: FeedbackRequest, request: Request):
     service = _require_mastery("反馈服务未初始化")
     require_session_owner(req.session_id, request)
-    try:
-        row_id = service.record_feedback(
-            req.session_id or "", req.rating, req.question, req.comment
-        )
-        return {"success": True, "id": row_id}
-    except Exception as e:
-        logger.error("保存反馈失败", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+    row_id = service.record_feedback(
+        req.session_id or "", req.rating, req.question, req.comment
+    )
+    return {"success": True, "id": row_id}
 
 
 @router.get("/feedback/stats")
 def get_feedback_stats(request: Request, session_id: Optional[str] = None):
     service = _require_mastery("反馈服务未初始化")
     require_session_owner(session_id, request)
-    try:
-        return service.get_feedback_stats(session_id)
-    except Exception as e:
-        logger.error("获取反馈统计失败", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+    return service.get_feedback_stats(session_id)

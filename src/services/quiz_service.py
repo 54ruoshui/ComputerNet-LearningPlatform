@@ -7,12 +7,9 @@ from typing import Dict, List, Optional
 
 import structlog
 
-logger = structlog.get_logger(__name__)
+from src.constants import LAYER_ALIASES, VALID_DIFFICULTIES, VALID_LAYERS
 
-VALID_LAYERS = {"物理层", "数据链路层", "网络层", "传输层", "应用层", "网络安全"}
-VALID_DIFFICULTIES = {"basic", "medium", "hard"}
-# 图谱 Layer 节点用「运输层」（教材叫法），MCQ 子系统用「传输层」
-LAYER_ALIASES = {"传输层": "运输层", "运输层": "传输层"}
+logger = structlog.get_logger(__name__)
 
 
 class QuizService:

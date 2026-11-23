@@ -15,6 +15,26 @@ logger = structlog.get_logger(__name__)
 class EntityRetriever:
     """基于 Neo4j 的实体检索（语义 + 关键词 + 图查询）"""
 
+    # 向量索引查询两代 API（列结构一致，仅过程名不同）
+    _VECTOR_QUERIES = (
+        """CALL db.index.vector.search('entity_embedding_index', $top_k, $embedding)
+           YIELD node, score
+           RETURN node.name as name,
+                  node.name_en as name_en,
+                  node.entity_type as entity_type,
+                  node.description as description,
+                  node.layer as layer,
+                  score""",
+        """CALL db.index.vector.queryNodes('entity_embedding_index', $top_k, $embedding)
+           YIELD node, score
+           RETURN node.name as name,
+                  node.name_en as name_en,
+                  node.entity_type as entity_type,
+                  node.description as description,
+                  node.layer as layer,
+                  score""",
+    )
+
     def __init__(self, driver, embedding_mgr: EmbeddingManager,
                  keyword_extractor: KeywordExtractor,
                  max_entities: int = 20,
@@ -24,6 +44,9 @@ class EntityRetriever:
         self._keyword_extractor = keyword_extractor
         self.max_entities = max_entities
         self._viz_service = viz_service
+        # 向量索引查询变体：0=新版 db.index.vector.search（Neo4j 2026.01+），
+        # 1=旧版 queryNodes（5.x）；None=未探测
+        self._vector_query_variant: int | None = None
 
     # ==================== 主检索 ====================
 
@@ -93,30 +116,21 @@ class EntityRetriever:
         entities = []
         try:
             with self._driver.session() as session:
-                # 优先使用新版 db.index.vector.search API（Neo4j 2026.01+）
-                # 若不可用则 fallback 到 queryNodes（Neo4j 5.x）
-                try:
-                    result = session.run("""
-                        CALL db.index.vector.search('entity_embedding_index', $top_k, $embedding)
-                        YIELD node, score
-                        RETURN node.name as name,
-                               node.name_en as name_en,
-                               node.entity_type as entity_type,
-                               node.description as description,
-                               node.layer as layer,
-                               score
-                    """, top_k=top_k, embedding=query_embedding)
-                except Exception:
-                    result = session.run("""
-                        CALL db.index.vector.queryNodes('entity_embedding_index', $top_k, $embedding)
-                        YIELD node, score
-                        RETURN node.name as name,
-                               node.name_en as name_en,
-                               node.entity_type as entity_type,
-                               node.description as description,
-                               node.layer as layer,
-                               score
-                    """, top_k=top_k, embedding=query_embedding)
+                if self._vector_query_variant is None:
+                    # 首次探测可用变体并记住，避免此后每次请求先失败一次再 fallback
+                    for variant, query in enumerate(self._VECTOR_QUERIES):
+                        try:
+                            result = session.run(query, top_k=top_k, embedding=query_embedding)
+                            self._vector_query_variant = variant
+                            break
+                        except Exception:
+                            if variant == len(self._VECTOR_QUERIES) - 1:
+                                raise
+                else:
+                    result = session.run(
+                        self._VECTOR_QUERIES[self._vector_query_variant],
+                        top_k=top_k, embedding=query_embedding,
+                    )
                 for record in result:
                     if record["name"]:
                         entities.append({
@@ -133,38 +147,38 @@ class EntityRetriever:
         return entities
 
     def _keyword_match(self, keywords: str, top_k: int = 10) -> list[dict]:
-        """基于关键词的精确匹配检索（Cypher CONTAINS）"""
-        kw_list = [kw.strip() for kw in keywords.split() if kw.strip()]
+        """基于关键词的精确匹配检索（单条 UNWIND 查询，原先每关键词一条 CONTAINS）"""
+        kw_list = [kw.strip() for kw in keywords.split() if kw.strip()][:5]
         if not kw_list:
             return []
 
         entities: dict[str, dict] = {}
         try:
             with self._driver.session() as session:
-                for kw in kw_list[:5]:
-                    result = session.run("""
-                        MATCH (e:Entity)
-                        WHERE e.name CONTAINS $kw OR e.description CONTAINS $kw
-                        RETURN e.name as name,
-                               e.name_en as name_en,
-                               e.entity_type as entity_type,
-                               e.description as description,
-                               e.layer as layer
-                        LIMIT $limit
-                    """, kw=kw, limit=5)
-                    for record in result:
-                        name = record["name"]
-                        if name in entities:
-                            entities[name]["score"] += 2
-                        else:
-                            entities[name] = {
-                                "name": name,
-                                "name_en": record["name_en"] or "",
-                                "entity_type": record["entity_type"] or "Unknown",
-                                "description": record["description"] or "",
-                                "layer": record["layer"] or "",
-                                "score": 2.0,
-                            }
+                result = session.run("""
+                    UNWIND $kws AS kw
+                    MATCH (e:Entity)
+                    WHERE e.name CONTAINS kw OR e.description CONTAINS kw
+                    WITH kw, e
+                    WITH kw, collect(e)[..5] AS hits
+                    UNWIND hits AS hit
+                    RETURN hit.name as name,
+                           hit.name_en as name_en,
+                           hit.entity_type as entity_type,
+                           hit.description as description,
+                           hit.layer as layer,
+                           count(DISTINCT kw) AS kw_hits
+                """, kws=kw_list)
+                for record in result:
+                    # 每命中一个关键词 +2 分，与原逐词查询累计一致
+                    entities[record["name"]] = {
+                        "name": record["name"],
+                        "name_en": record["name_en"] or "",
+                        "entity_type": record["entity_type"] or "Unknown",
+                        "description": record["description"] or "",
+                        "layer": record["layer"] or "",
+                        "score": 2.0 * record["kw_hits"],
+                    }
         except Exception as e:
             logger.warning("关键词匹配检索失败", error=str(e))
 

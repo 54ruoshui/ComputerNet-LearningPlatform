@@ -12,29 +12,12 @@
     let currentReport = "";
     let currentStudents = []; // 列表数据，供行点击委托取回（昵称等不再进内联 onclick）
 
-    async function apiGet(url) {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-    }
-    async function apiPost(url) {
-        const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" } });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-    }
-
-    function esc(s) {
-        const div = document.createElement("div");
-        div.textContent = s == null ? "" : String(s);
-        return div.innerHTML;
-    }
-
-    function showToast(msg, type) {
-        const toast = $("toast");
-        toast.textContent = msg;
-        toast.className = "quiz-toast " + type + " show";
-        setTimeout(() => { toast.className = "quiz-toast"; }, 3000);
-    }
+    // 公共工具来自 common.js（window.AIGC），此处接别名保持调用点不变
+    const apiGet = AIGC.apiGet;
+    const apiPost = AIGC.apiPost; // 本页只用 apiPost(url)（无 body），与公共实现等价
+    const esc = AIGC.escapeHtml;
+    const showToast = AIGC.showSingletonToast;
+    const ROLE_NAMES = AIGC.ROLE_NAMES;
 
     function fmtTime(iso) {
         if (!iso) return "-";
@@ -43,8 +26,6 @@
         const pad = (n) => String(n).padStart(2, "0");
         return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
-
-    const ROLE_NAMES = { teacher: "教师", admin: "管理员" };
 
     // ==================== 列表视图 ====================
 

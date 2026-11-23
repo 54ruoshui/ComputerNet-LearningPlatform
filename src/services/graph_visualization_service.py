@@ -33,24 +33,25 @@ class GraphVisualizationService:
             core_names = [e["name"] for e in core_entities[:10]]
 
             with self._driver.session() as session:
+                # 邻居查询批量 UNWIND（原先每个核心节点一条查询，N+1）；
+                # 每源邻居 cap 3 与原 LIMIT 3 一致
                 neighbor_names = set()
-                for src_name in core_names:
-                    try:
-                        result = session.run("""
-                            MATCH (n {name: $src})-[r]-(neighbor)
-                            WHERE neighbor.name IS NOT NULL
-                              AND NOT neighbor.name IN $exclude
-                            RETURN DISTINCT neighbor.name as name,
-                                   labels(neighbor) as labels,
-                                   neighbor.description as description
-                            LIMIT $limit
-                        """, {"src": src_name, "exclude": core_names, "limit": 3})
-                        for record in result:
-                            nn = record["name"]
-                            if nn:
-                                neighbor_names.add(nn)
-                    except Exception as ex:
-                        logger.debug("获取邻居失败", node=src_name, error=str(ex))
+                try:
+                    result = session.run("""
+                        UNWIND $sources AS src
+                        MATCH (n {name: src})-[r]-(neighbor)
+                        WHERE neighbor.name IS NOT NULL
+                          AND NOT neighbor.name IN $exclude
+                        WITH src, collect(DISTINCT neighbor.name)[..3] AS names
+                        UNWIND names AS nm
+                        RETURN DISTINCT nm AS name
+                    """, {"sources": core_names, "exclude": core_names})
+                    for record in result:
+                        nn = record["name"]
+                        if nn:
+                            neighbor_names.add(nn)
+                except Exception as ex:
+                    logger.debug("获取邻居失败", error=str(ex))
 
                 all_names = core_names + list(neighbor_names)
 
@@ -77,6 +78,26 @@ class GraphVisualizationService:
                     connected_names.add(rel["end"]["name"])
 
                 name_to_entity = {e["name"]: e for e in entities}
+                # 非核心节点的详情查询批量 UNWIND（原先每个名字一条查询，N+1）
+                missing = [
+                    n for n in all_names
+                    if n in connected_names and n not in name_to_entity
+                ]
+                details: dict = {}
+                if missing:
+                    try:
+                        for record in session.run("""
+                            UNWIND $names AS nm
+                            MATCH (n {name: nm})
+                            RETURN nm AS query_name,
+                                   COALESCE(n.entity_type, labels(n)[0]) as type,
+                                   COALESCE(n.description, '') as description,
+                                   COALESCE(n.name_en, '') as name_en
+                        """, {"names": missing}):
+                            details.setdefault(record["query_name"], record)
+                    except Exception:
+                        details = {}
+
                 nodes = []
                 for name in all_names:
                     if name not in connected_names:
@@ -90,23 +111,13 @@ class GraphVisualizationService:
                             "description": e.get("description") or "",
                         })
                     else:
-                        try:
-                            nr = session.run("""
-                                MATCH (n {name: $name})
-                                RETURN COALESCE(n.entity_type, labels(n)[0]) as type,
-                                       COALESCE(n.description, '') as description,
-                                       COALESCE(n.name_en, '') as name_en
-                                LIMIT 1
-                            """, {"name": name})
-                            rec = nr.single()
-                            nodes.append({
-                                "name": name,
-                                "name_en": rec["name_en"] if rec else "",
-                                "type": rec["type"] if rec else "Node",
-                                "description": (rec["description"] or "") if rec else "",
-                            })
-                        except Exception:
-                            nodes.append({"name": name, "name_en": "", "type": "Node", "description": ""})
+                        rec = details.get(name)
+                        nodes.append({
+                            "name": name,
+                            "name_en": rec["name_en"] if rec else "",
+                            "type": rec["type"] if rec else "Node",
+                            "description": (rec["description"] or "") if rec else "",
+                        })
 
                 # 节点截断后必须同步过滤关系：悬空引用会让 d3 forceLink 抛
                 # "node not found"，渲染中断导致所有节点堆在原点

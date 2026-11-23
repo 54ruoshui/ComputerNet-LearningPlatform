@@ -457,6 +457,14 @@ class Neo4jGraph {
     }
     
     showNodeDetails(event, node) {
+        // 先关掉上一个 tooltip：若其 closeTooltip 监听仍挂着会一并摘除，
+        // 避免连开多个时监听器累积与旧面板叠加
+        if (this._tooltipClose) {
+            document.removeEventListener('click', this._tooltipClose);
+            this._tooltipClose = null;
+        }
+        d3.selectAll('.neo4j-tooltip').remove();
+
         // 创建详细信息面板
         const details = this.createNodeDetails(node);
         
@@ -500,8 +508,10 @@ class Neo4jGraph {
         const closeTooltip = () => {
             tooltip.remove();
             document.removeEventListener('click', closeTooltip);
+            if (this._tooltipClose === closeTooltip) this._tooltipClose = null;
         };
-        
+        this._tooltipClose = closeTooltip;
+
         setTimeout(() => {
             document.addEventListener('click', closeTooltip);
         }, 100);

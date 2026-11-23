@@ -20,13 +20,12 @@ from neo4j import GraphDatabase
 from dotenv import load_dotenv
 import os
 
+from src.constants import VALID_DIFFICULTIES, VALID_LAYERS
+
 load_dotenv()
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
-
-VALID_LAYERS = {"物理层", "数据链路层", "网络层", "传输层", "应用层", "网络安全"}
-VALID_DIFFICULTIES = {"basic", "medium", "hard"}
 
 
 class MCQImporter:
@@ -152,16 +151,10 @@ def main():
     try:
         if args.exam:
             from src.services.exam_service import ExamService
-            from neo4j import GraphDatabase
-            import os as _os
-            uri = _os.getenv("NEO4J_URI", "bolt://localhost:7687")
-            user = _os.getenv("NEO4J_USER", "neo4j")
-            password = _os.getenv("NEO4J_PASSWORD", "")
-            driver = GraphDatabase.driver(uri, auth=(user, password))
-            exam_svc = ExamService(driver)
+            # 复用 importer 已建的 driver（原先重复读 env 再建一个连接）
+            exam_svc = ExamService(importer.driver)
             result = exam_svc.import_exam_paper(args.exam)
             logger.info(f"试卷导入完成: {result}")
-            driver.close()
         elif args.stats:
             importer.show_stats()
         else:

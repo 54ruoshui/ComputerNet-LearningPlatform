@@ -379,11 +379,8 @@ function safeHref(url) {
     return url.replace(/"/g, '%22');
 }
 
-function escapeHtml(text) {
-    var div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}
+// 公共实现见 common.js（window.AIGC）；此处别名保持既有调用点
+var escapeHtml = AIGC.escapeHtml;
 
 // ==================== Utility ====================
 

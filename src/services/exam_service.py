@@ -2,19 +2,24 @@
 考试服务 — 试卷管理、批改、LLM薄弱点分析、针对性推荐
 """
 
+import hashlib
 import json
-import os
+import random
+import time
 import uuid
 from typing import Dict, List, Optional
 
 import structlog
 
-from src.llm_factory import build_openai_client, get_default_llm_config
+from src.llm_factory import build_openai_client, get_default_llm_config, strip_code_fence
 
 logger = structlog.get_logger(__name__)
 
-VALID_LAYERS = {"物理层", "数据链路层", "网络层", "传输层", "应用层"}
-VALID_DIFFICULTIES = {"basic", "medium", "hard"}
+
+def _score_jitter(question_id: str) -> float:
+    """题目扰动分。md5 确定性：hash() 受 PYTHONHASHSEED 影响，跨进程推荐结果会漂移"""
+    digest = hashlib.md5(question_id.encode()).hexdigest()[:8]
+    return (int(digest, 16) % 100) / 100 * 0.3
 
 
 class ExamService:
@@ -24,6 +29,10 @@ class ExamService:
         cfg = get_default_llm_config()
         self._llm_client = build_openai_client(cfg)
         self._llm_model = cfg.model
+        # GET 分析端点的 TTL 缓存：session_id → (monotonic_ts, analysis)
+        self._analysis_cache: Dict[str, tuple] = {}
+        # 推荐题库快照缓存：(monotonic_ts, questions)
+        self._question_cache: tuple | None = None
 
     # ==================== 试卷管理 ====================
 
@@ -282,6 +291,18 @@ class ExamService:
 
     # ==================== LLM 薄弱点分析 ====================
 
+    def get_analysis_cached(self, session_id: str, ttl: float = 60.0) -> dict:
+        """GET 分析端点入口：60s TTL 缓存挡住重复刷新（每次未命中都是一次 LLM 调用）"""
+        now = time.monotonic()
+        hit = self._analysis_cache.get(session_id)
+        if hit and now - hit[0] < ttl:
+            return hit[1]
+        analysis = self.analyze_weaknesses(session_id)
+        if len(self._analysis_cache) >= 128:
+            self._analysis_cache.clear()
+        self._analysis_cache[session_id] = (now, analysis)
+        return analysis
+
     def analyze_weaknesses(self, session_id: str = "", wrong_details: list = None) -> dict:
         """调用大模型分析错题薄弱点"""
         if wrong_details is None:
@@ -326,6 +347,7 @@ class ExamService:
   "study_advice": "具体的学习建议（2-3句话）"
 }}"""
 
+        content = ""
         try:
             response = self._llm_client.chat.completions.create(
                 model=self._llm_model,
@@ -333,19 +355,14 @@ class ExamService:
                 temperature=0.3,
                 max_tokens=1024,
             )
-            content = response.choices[0].message.content.strip()
-            # 清理可能的 markdown 代码块
-            if content.startswith("```"):
-                content = content.split("\n", 1)[1]
-                if content.endswith("```"):
-                    content = content[:-3]
+            content = strip_code_fence(response.choices[0].message.content)
             result = json.loads(content)
             return result
         except json.JSONDecodeError:
             return {
                 "summary": "分析生成中...",
                 "weak_areas": [],
-                "study_advice": content if 'content' in dir() else "",
+                "study_advice": content,
             }
         except Exception as e:
             logger.warning("LLM分析失败", error=str(e))
@@ -356,6 +373,27 @@ class ExamService:
             }
 
     # ==================== 针对性推荐 ====================
+
+    def _load_question_bank(self, ttl: float = 60.0) -> list:
+        """全量题库快照（60s TTL）：推荐每次全表拉取成本高，高频刷新挡在缓存上"""
+        now = time.monotonic()
+        if self._question_cache and now - self._question_cache[0] < ttl:
+            return self._question_cache[1]
+        with self._driver.session() as session:
+            rows = session.run(
+                """
+                MATCH (q:MCQuestion)
+                WHERE q.correct_answer IS NOT NULL
+                RETURN q.id AS id, q.text AS text,
+                       q.option_a AS option_a, q.option_b AS option_b,
+                       q.option_c AS option_c, q.option_d AS option_d,
+                       q.difficulty AS difficulty, q.layer AS layer,
+                       q.chapter AS chapter
+                """
+            ).data()
+        questions = [dict(r) for r in rows]
+        self._question_cache = (now, questions)
+        return questions
 
     def get_recommendations(self, session_id: str, limit: int = 20) -> dict:
         """根据薄弱点画像推荐题目（自适应）"""
@@ -370,21 +408,7 @@ class ExamService:
         diff_weights = self._build_difficulty_weights(profile.get("difficulty", []))
         chapter_weights = self._build_chapter_weights(profile.get("chapter", []))
 
-        all_questions = []
-        with self._driver.session() as session:
-            # 获取所有非考试题的 MCQuestion
-            rows = session.run(
-                """
-                MATCH (q:MCQuestion)
-                WHERE q.correct_answer IS NOT NULL
-                RETURN q.id AS id, q.text AS text,
-                       q.option_a AS option_a, q.option_b AS option_b,
-                       q.option_c AS option_c, q.option_d AS option_d,
-                       q.difficulty AS difficulty, q.layer AS layer,
-                       q.chapter AS chapter
-                """
-            ).data()
-            all_questions = [dict(r) for r in rows]
+        all_questions = self._load_question_bank()
 
         if not all_questions:
             return {"questions": [], "analysis": "题库为空"}
@@ -409,13 +433,12 @@ class ExamService:
             weight *= layer_weights.get(layer, 1.0)
             weight *= diff_weights.get(diff, 1.0)
             weight *= chapter_weights.get(chapter, 1.0)
-            scored.append((weight + (hash(q["id"]) % 100) / 100 * 0.3, q))
+            scored.append((weight + _score_jitter(q["id"]), q))
 
         scored.sort(key=lambda x: x[0], reverse=True)
         selected = scored[:limit]
 
         # 打乱最终顺序
-        import random
         random.shuffle(selected)
 
         # 分析推荐构成

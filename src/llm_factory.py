@@ -5,6 +5,7 @@
 """
 
 from dataclasses import dataclass
+import re
 
 import openai
 import structlog
@@ -71,3 +72,12 @@ def build_chat_openai(
 def build_openai_client(cfg: LLMEndpointConfig, timeout: float = 30.0) -> openai.OpenAI:
     """按端点配置构建原生 openai 客户端（习题生成以外的分析类调用使用）。"""
     return openai.OpenAI(base_url=cfg.base_url, api_key=cfg.api_key, timeout=timeout)
+
+
+def strip_code_fence(text: str) -> str:
+    """剥离 LLM 输出最外层的 markdown 代码围栏（``` 或 ```lang 开头 / ``` 结尾）。"""
+    stripped = text.strip()
+    if stripped.startswith("```"):
+        stripped = re.sub(r"^```(?:\w+)?\s*", "", stripped)
+        stripped = re.sub(r"\s*```$", "", stripped)
+    return stripped

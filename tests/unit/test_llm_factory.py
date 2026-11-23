@@ -2,7 +2,13 @@
 
 from unittest.mock import patch
 
-from src.llm_factory import LLMEndpointConfig, build_chat_openai, build_openai_client, get_default_llm_config
+from src.llm_factory import (
+    LLMEndpointConfig,
+    build_chat_openai,
+    build_openai_client,
+    get_default_llm_config,
+    strip_code_fence,
+)
 from src.settings import Settings
 
 
@@ -72,3 +78,30 @@ class TestBuildOpenAIClient:
         assert str(client.base_url) == "https://api.deepseek.com/v1/"
         assert client.api_key == "sk-ds"
         assert client.timeout == 5.0
+
+
+class TestStripCodeFence:
+
+    def test_json_fence_with_closer(self):
+        assert strip_code_fence('```json\n{"a": 1}\n```') == '{"a": 1}'
+
+    def test_markdown_fence(self):
+        assert strip_code_fence("```markdown\n# 标题\n正文\n```") == "# 标题\n正文"
+
+    def test_bare_fence(self):
+        assert strip_code_fence("```\n[1, 2]\n```") == "[1, 2]"
+
+    def test_no_fence_unchanged(self):
+        assert strip_code_fence('{"a": 1}') == '{"a": 1}'
+
+    def test_no_trailing_fence(self):
+        assert strip_code_fence('```json\n{"a": 1}') == '{"a": 1}'
+
+    def test_strips_surrounding_whitespace(self):
+        assert strip_code_fence('  \n{"a": 1}\n ') == '{"a": 1}'
+
+    def test_empty(self):
+        assert strip_code_fence("") == ""
+
+    def test_fence_only(self):
+        assert strip_code_fence("```json") == ""

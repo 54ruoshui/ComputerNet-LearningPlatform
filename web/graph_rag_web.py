@@ -103,6 +103,18 @@ async def graphrag_error_handler(request: Request, exc: GraphRAGError):
     )
 
 
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    """兜底 500：固定文案（不泄漏内部错误），详情只进日志。"""
+    logger.error(
+        "未处理异常",
+        path=request.url.path,
+        error=str(exc),
+        error_type=type(exc).__name__,
+    )
+    return JSONResponse(status_code=500, content={"detail": "服务器内部错误，请稍后重试"})
+
+
 # ==================== 应用级自描述 API ====================
 
 @app.get("/api/config")

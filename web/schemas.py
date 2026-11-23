@@ -4,6 +4,11 @@ from typing import Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from src.constants import VALID_DIFFICULTIES, VALID_LAYERS
+
+_LAYER_PATTERN = "^(" + "|".join(sorted(VALID_LAYERS)) + ")$"
+_DIFFICULTY_PATTERN = "^(" + "|".join(sorted(VALID_DIFFICULTIES)) + ")$"
+
 
 class QueryRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=2000, description="用户问题")
@@ -74,9 +79,9 @@ class FeedbackRequest(BaseModel):
 
 
 class QuizGenerateRequest(BaseModel):
-    layer: Optional[str] = Field(default=None, pattern="^(物理层|数据链路层|网络层|传输层|应用层|网络安全)$")
+    layer: Optional[str] = Field(default=None, pattern=_LAYER_PATTERN)
     chapter: Optional[str] = Field(default=None, max_length=10)
-    difficulty: Optional[str] = Field(default=None, pattern="^(basic|medium|hard)$")
+    difficulty: Optional[str] = Field(default=None, pattern=_DIFFICULTY_PATTERN)
     count: int = Field(default=5, ge=1, le=10)
     seed_entities: Optional[List[str]] = Field(default=None, max_length=10)
 
@@ -102,8 +107,8 @@ class MCQuestionCreate(BaseModel):
     option_d: str = Field(..., min_length=1, max_length=500)
     correct_answer: str = Field(..., pattern="^[ABCD]$")
     explanation: str = Field(..., min_length=1, max_length=2000)
-    difficulty: str = Field(..., pattern="^(basic|medium|hard)$")
-    layer: str = Field(..., pattern="^(物理层|数据链路层|网络层|传输层|应用层|网络安全)$")
+    difficulty: str = Field(..., pattern=_DIFFICULTY_PATTERN)
+    layer: str = Field(..., pattern=_LAYER_PATTERN)
     references: Optional[List[str]] = []
     source: str = Field(default="manual", pattern="^(manual|ai)$",
                         description="题目来源：手动添加或 AI 生成")
