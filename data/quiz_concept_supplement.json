@@ -1,0 +1,74 @@
+[
+  {
+    "layer": {
+      "name": "网络层",
+      "name_en": "Network Layer",
+      "layer_number": 3,
+      "description": "网络层负责将数据包从源主机通过多个网络转发到目的主机，核心功能包括逻辑寻址（IP地址）、路由选择和数据包转发。它是实现不同网络之间互联互通的关键层。"
+    },
+    "entities": {
+      "protocols": [],
+      "devices": [],
+      "concepts": [
+        {
+          "name": "三网融合",
+          "name_en": "Triple Play Convergence",
+          "description": "电信网、广播电视网和计算机网在业务和技术上逐步融合，使语音、视频和数据等业务可以共享传输与接入设施。"
+        },
+        {
+          "name": "互联网的连通性和共享",
+          "name_en": "Internet Connectivity and Resource Sharing",
+          "description": "连通性使不同位置的端系统能够交换信息。共享是指用户可以借助网络使用远端的信息、软件和硬件资源。"
+        },
+        {
+          "name": "CHINANET",
+          "name_en": "China Public Computer Internet",
+          "description": "中国公用计算机互联网的英文简称是CHINANET。它是中国电信运营的互联网骨干网，与面向教育和科研的CERNET是不同的网络。"
+        },
+        {
+          "name": "互联网发展阶段",
+          "name_en": "Evolution of the Internet",
+          "description": "教材将互联网的发展概括为三个阶段：从单个ARPANET发展为互联网络；形成由主干、地区和校园网络组成的三级结构；形成运营商互联的多层次ISP结构。"
+        },
+        {
+          "name": "互联网服务提供商",
+          "name_en": "Internet Service Provider (ISP)",
+          "description": "互联网服务提供商（ISP）为用户或其他网络提供互联网接入或互联服务。网络可通过运营商间的互联到达其他网络。"
+        },
+        {
+          "name": "互联网标准化组织",
+          "name_en": "Internet Standards Organizations",
+          "description": "互联网工程任务组（IETF）通过开放过程制定互联网技术规范，其中部分RFC成为互联网标准。互联网协会（ISOC）支持开放互联网的发展。"
+        },
+        {
+          "name": "虚电路",
+          "name_en": "Virtual Circuit",
+          "description": "面向连接的分组交换服务。在传送数据前建立逻辑路径，中间交换节点维护每条虚电路的局部映射，通常依据短标识转发。连接增多时，所需逐连接状态也随之增加。"
+        }
+      ]
+    },
+    "relationships": [],
+    "questions": []
+  },
+  {
+    "layer": {
+      "name": "应用层",
+      "name_en": "Application Layer",
+      "layer_number": 5,
+      "description": "应用层是OSI模型的最高层，直接为用户的应用进程提供网络服务。它定义了应用程序之间通信的规则和格式，包括各种应用层协议如HTTP、DNS、SMTP、FTP等。"
+    },
+    "entities": {
+      "protocols": [],
+      "devices": [],
+      "concepts": [
+        {
+          "name": "客户-服务器",
+          "name_en": "Client–Server Architecture (C/S)",
+          "description": "应用进程分为服务请求方和服务提供方。客户端向服务器发起请求，服务器在提供服务期间监听并响应；持续在线是可用性要求，而非该体系结构的定义。"
+        }
+      ]
+    },
+    "relationships": [],
+    "questions": []
+  }
+]

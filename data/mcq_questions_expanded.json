@@ -12,8 +12,7 @@
     "chapter": "1.1",
     "section": "计算机网络在信息时代中的作用",
     "references": [
-      "光纤",
-      "双绞线"
+      "三网融合"
     ]
   },
   {
@@ -28,7 +27,9 @@
     "layer": "物理层",
     "chapter": "1.1",
     "section": "计算机网络在信息时代中的作用",
-    "references": []
+    "references": [
+      "互联网的连通性和共享"
+    ]
   },
   {
     "text": "中国公用计算机互联网的英文简称是什么？",
@@ -37,26 +38,30 @@
     "option_c": "CHINANET",
     "option_d": "CHINAGBN",
     "correct_answer": "C",
-    "explanation": "中国公用计算机互联网(CHINANET)是中国最大的互联网服务提供商之一，由中国电信运营。CERNET是中国教育和科研计算机网，CSTNET是中国科技网，CHINAGBN是中国金桥信息网，都是中国的互联网主干网。",
+    "explanation": "中国公用计算机互联网的英文简称是CHINANET。它是中国电信运营的互联网骨干网，与面向教育和科研的CERNET是不同的网络。",
     "difficulty": "basic",
     "layer": "物理层",
     "chapter": "1.1",
     "section": "计算机网络在信息时代中的作用",
-    "references": []
+    "references": [
+      "CHINANET"
+    ]
   },
   {
     "text": "互联网发展的三个阶段按照时间顺序排列正确的是？",
-    "option_a": "ARPANET → NSFNET → 三级结构互联网 → 多层次ISP互联网",
+    "option_a": "从单个网络发展为互联网络 → 三级结构互联网 → 多层次ISP互联网",
     "option_b": "NSFNET → ARPANET → 多层次ISP互联网 → 三级结构互联网",
     "option_c": "三级结构互联网 → ARPANET → NSFNET → 多层次ISP互联网",
     "option_d": "多层次ISP互联网 → ARPANET → NSFNET → 三级结构互联网",
     "correct_answer": "A",
-    "explanation": "互联网发展经历了四个阶段：(1)1969年ARPANET诞生，从单个网络向互联网发展；(2)1985年NSFNET建成，建成三级结构互联网（主干网、地区网、校园网）；(3)1993年起，美国政府不再管理NSFNET，逐步形成多层次ISP（Internet Service Provider）结构的互联网。",
+    "explanation": "教材按网络组织方式概括三个阶段：早期从ARPANET等单个网络发展为互联网络；随后出现以NSFNET为主干的三级结构；此后形成由多个ISP互联的互联网。NSFNET是第二阶段的代表，不是额外的第四个阶段。",
     "difficulty": "medium",
     "layer": "物理层",
     "chapter": "1.2",
     "section": "互联网概述",
-    "references": []
+    "references": [
+      "互联网发展阶段"
+    ]
   },
   {
     "text": "ISP的全称和中文含义是什么？",
@@ -71,7 +76,7 @@
     "chapter": "1.2",
     "section": "互联网概述",
     "references": [
-      "IP地址"
+      "互联网服务提供商"
     ]
   },
   {
@@ -95,13 +100,13 @@
     "option_c": "IETF和ISOC",
     "option_d": "W3C和ICANN",
     "correct_answer": "C",
-    "explanation": "IETF(Internet Engineering Task Force，互联网工程任务组)负责制定互联网的技术标准，其核心产品是RFC(Request For Comments)文档。ISOC(Internet Society，互联网协会)是IETF的法律和财务支持机构。IEEE负责局域网标准(如802.3/802.11)，ITU负责电信领域标准，ISO负责OSI参考模型等标准。",
+    "explanation": "互联网工程任务组（IETF）通过开放过程制定互联网技术规范，其中部分RFC成为互联网标准。互联网协会（ISOC）支持开放互联网的发展。 在所列选项中，IETF与ISOC这一组符合题意。",
     "difficulty": "medium",
     "layer": "物理层",
     "chapter": "1.2",
     "section": "互联网概述",
     "references": [
-      "OSI模型"
+      "互联网标准化组织"
     ]
   },
   {
@@ -132,9 +137,7 @@
     "section": "互联网的组成",
     "references": [
       "路由器",
-      "P2P",
-      "客户-服务器",
-      "分组交换"
+      "客户-服务器"
     ]
   },
   {
@@ -150,8 +153,7 @@
     "chapter": "1.3",
     "section": "互联网的组成",
     "references": [
-      "客户-服务器",
-      "P2P"
+      "客户-服务器"
     ]
   },
   {

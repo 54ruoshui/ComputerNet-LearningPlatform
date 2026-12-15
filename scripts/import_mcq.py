@@ -7,6 +7,7 @@
     python scripts/import_mcq.py --stats                 # 仅查看统计
 """
 
+import hashlib
 import json
 import sys
 import logging
@@ -20,7 +21,7 @@ from neo4j import GraphDatabase
 from dotenv import load_dotenv
 import os
 
-from src.constants import VALID_DIFFICULTIES, VALID_LAYERS
+from src.constants import LAYER_ALIASES, VALID_DIFFICULTIES, VALID_LAYERS
 
 load_dotenv()
 
@@ -82,51 +83,57 @@ class MCQImporter:
                     skipped += 1
                     continue
 
-                q_id = q.get("id", f"mcq_import_{i+1}")
-                chapter = q.get("chapter", "")
-                section = q.get("section", "")
-                session.run(
-                    """
-                    MERGE (q:MCQuestion {id: $id})
-                    SET q.text = $text,
-                        q.option_a = $option_a, q.option_b = $option_b,
-                        q.option_c = $option_c, q.option_d = $option_d,
-                        q.correct_answer = $correct_answer,
-                        q.explanation = $explanation,
-                        q.difficulty = $difficulty,
-                        q.layer = $layer,
-                        q.chapter = $chapter,
-                        q.section = $section
-                    """,
-                    id=q_id, text=q["text"],
-                    option_a=q["option_a"], option_b=q["option_b"],
-                    option_c=q["option_c"], option_d=q["option_d"],
-                    correct_answer=q["correct_answer"], explanation=q["explanation"],
-                    difficulty=q["difficulty"], layer=q["layer"],
-                    chapter=chapter, section=section,
-                )
-
-                session.run(
-                    """
-                    MATCH (q:MCQuestion {id: $id})
-                    MATCH (l:Layer {name: $layer})
-                    MERGE (q)-[:ABOUT]->(l)
-                    """,
-                    id=q_id, layer=q["layer"],
-                )
-
-                for ref in q.get("references", []):
-                    session.run(
-                        """
-                        MATCH (q:MCQuestion {id: $id})
-                        MATCH (e {name: $ref})
-                        MERGE (q)-[:ABOUT]->(e)
-                        """,
-                        id=q_id, ref=ref.strip(),
-                    )
+                session.execute_write(self._import_one, q, i + 1)
                 imported += 1
 
         logger.info(f"导入完成: {imported} 成功, {skipped} 跳过")
+
+    @staticmethod
+    def _import_one(tx, q, position):
+        stem = q["text"]
+        q_id = q.get("id")
+        if not q_id:
+            legacy_id = f"mcq_import_{position}"
+            matches = tx.run(
+                "MATCH (q:MCQuestion) WHERE q.id = $id OR q.text = $stem "
+                "RETURN q.id AS id, q.text AS text ORDER BY q.id",
+                id=legacy_id, stem=stem,
+            ).data()
+            same = [r["id"] for r in matches if r["text"] == stem]
+            if legacy_id in same:
+                q_id = legacy_id
+            elif len(same) == 1:
+                q_id = same[0]
+            elif len(same) > 1:
+                raise ValueError(f"同题干对应多个题号，请显式指定 id：{stem}")
+            elif matches:
+                digest = hashlib.sha256(stem.encode("utf-8")).hexdigest()
+                q_id = f"mcq_{digest}"
+            else:
+                q_id = legacy_id
+        fields = {k: q[k] for k in ("text", "option_a", "option_b", "option_c", "option_d",
+                                      "correct_answer", "explanation", "difficulty", "layer")}
+        fields.update(chapter=q.get("chapter", ""), section=q.get("section", ""))
+        tx.run("MERGE (q:MCQuestion {id:$id}) SET q += $fields", id=q_id, fields=fields).consume()
+        layer = LAYER_ALIASES.get(q["layer"], q["layer"])
+        refs = [name.strip() for name in q.get("references", [])]
+        tx.run("""
+            MATCH (q:MCQuestion {id:$id})-[r:ABOUT]->(n)
+            WHERE (n:Layer AND n.name <> $layer)
+               OR ($sync AND n:Entity AND NOT n.name IN $refs)
+            DELETE r
+        """, id=q_id, layer=layer, refs=refs, sync="references" in q).consume()
+        tx.run("""
+            MATCH (q:MCQuestion {id:$id})
+            MATCH (l:Layer {name:$layer})
+            MERGE (q)-[:ABOUT]->(l)
+        """, id=q_id, layer=layer).consume()
+        tx.run("""
+            MATCH (q:MCQuestion {id:$id})
+            UNWIND $refs AS ref MATCH (e:Entity {name:ref})
+            MERGE (q)-[:ABOUT]->(e)
+        """, id=q_id, refs=refs).consume()
+        return q_id
 
     def show_stats(self):
         with self.driver.session() as session:

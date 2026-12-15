@@ -1,0 +1,419 @@
+[
+  {
+    "id": "mcq_practice_001",
+    "text": "某链路每秒发送2400个码元，每个码元可取8种等可能状态。忽略编码开销，最高比特率是多少？",
+    "option_a": "7200 bit/s",
+    "option_b": "2400 bit/s",
+    "option_c": "19200 bit/s",
+    "option_d": "300 bit/s",
+    "correct_answer": "A",
+    "explanation": "每个码元可表示 log₂8＝3 bit，每秒2400个码元对应7200 bit。",
+    "difficulty": "medium",
+    "layer": "物理层",
+    "chapter": "2.2",
+    "section": "数据通信的基础知识",
+    "references": [
+      "码元",
+      "波特率",
+      "比特率"
+    ]
+  },
+  {
+    "id": "mcq_practice_002",
+    "text": "一根光纤同时承载多路光信号，接收端按波长将各路信号分开。这使用了哪种复用技术？",
+    "option_a": "时分复用",
+    "option_b": "统计时分复用",
+    "option_c": "码分复用",
+    "option_d": "波分复用",
+    "correct_answer": "D",
+    "explanation": "各路信号同时占用不同光波长，接收端可按波长分离，因此属于波分复用。",
+    "difficulty": "basic",
+    "layer": "物理层",
+    "chapter": "2.4",
+    "section": "信道复用技术",
+    "references": [
+      "波分复用"
+    ]
+  },
+  {
+    "id": "mcq_practice_003",
+    "text": "长度为1500字节的帧经100 Mbit/s链路发送。忽略其他开销，从发出首比特到发完末比特约需多久？",
+    "option_a": "12 μs",
+    "option_b": "1.2 ms",
+    "option_c": "120 μs",
+    "option_d": "15 μs",
+    "correct_answer": "C",
+    "explanation": "发送时延等于比特数除以发送速率，即1500×8÷100000000秒，结果为120微秒。",
+    "difficulty": "medium",
+    "layer": "物理层",
+    "chapter": "1.6",
+    "section": "计算机网络的性能",
+    "references": [
+      "传输时延"
+    ]
+  },
+  {
+    "id": "mcq_practice_004",
+    "text": "同步时分复用系统每帧有8个等长时隙，每个时隙载荷1字节，每秒8000帧。一个独占固定时隙的用户可获得多少载荷速率？",
+    "option_a": "8 kbit/s",
+    "option_b": "512 kbit/s",
+    "option_c": "64 kbit/s",
+    "option_d": "1 Mbit/s",
+    "correct_answer": "C",
+    "explanation": "该用户每帧传输1字节，每秒传输8000字节，载荷速率为64000 bit/s。",
+    "difficulty": "hard",
+    "layer": "物理层",
+    "chapter": "2.4",
+    "section": "信道复用技术",
+    "references": [
+      "时分复用"
+    ]
+  },
+  {
+    "id": "mcq_practice_005",
+    "text": "两台主机共享半双工以太网，两者都在监听到信道空闲后开始发送。传播时延导致它们的信号发生碰撞，应由哪种机制处理？",
+    "option_a": "PPP认证",
+    "option_b": "CSMA/CD",
+    "option_c": "滑动窗口",
+    "option_d": "最长前缀匹配",
+    "correct_answer": "B",
+    "explanation": "共享半双工以太网使用CSMA/CD，在发送时检测碰撞，发生碰撞后退避重试。",
+    "difficulty": "medium",
+    "layer": "数据链路层",
+    "chapter": "3.3",
+    "section": "使用广播信道的数据链路层",
+    "references": [
+      "CSMA/CD"
+    ]
+  },
+  {
+    "id": "mcq_practice_006",
+    "text": "交换机的转发表为空。主机A从端口3向主机B发送帧后，交换机首先能从该帧学到哪条映射？",
+    "option_a": "B的MAC地址对应端口3",
+    "option_b": "A的MAC地址对应端口3",
+    "option_c": "A的IP地址对应端口3",
+    "option_d": "B的IP地址对应端口3",
+    "correct_answer": "B",
+    "explanation": "交换机根据收到帧的源MAC地址和入端口学习，所以能确定A位于端口3方向。",
+    "difficulty": "medium",
+    "layer": "数据链路层",
+    "chapter": "3.4",
+    "section": "扩展的以太网",
+    "references": [
+      "交换机自学习"
+    ]
+  },
+  {
+    "id": "mcq_practice_007",
+    "text": "采用比特填充的同步PPP链路发送数据序列01111110。仅考虑对这8个数据比特的填充，输出是什么？",
+    "option_a": "01111110",
+    "option_b": "011111100",
+    "option_c": "011111010",
+    "option_d": "001111110",
+    "correct_answer": "C",
+    "explanation": "连续发出五个1后插入一个0，再发送原序列剩余的10，得到011111010。标志字段本身不做这种填充。",
+    "difficulty": "hard",
+    "layer": "数据链路层",
+    "chapter": "3.2",
+    "section": "点对点协议 PPP",
+    "references": [
+      "零比特填充"
+    ]
+  },
+  {
+    "id": "mcq_practice_008",
+    "text": "无线链路给每个独立发送的数据帧返回确认，发送数据前无需建立逻辑连接。这是哪一类链路服务？",
+    "option_a": "无确认的无连接服务",
+    "option_b": "有确认的无连接服务",
+    "option_c": "有确认的面向连接服务",
+    "option_d": "无确认的面向连接服务",
+    "correct_answer": "B",
+    "explanation": "逐帧确认说明服务有确认，发送前无需建立连接说明服务无连接。",
+    "difficulty": "basic",
+    "layer": "数据链路层",
+    "chapter": "3.1",
+    "section": "使用点对点信道的数据链路层",
+    "references": [
+      "LLC子层"
+    ]
+  },
+  {
+    "id": "mcq_practice_009",
+    "text": "路由表含10.0.0.0/8经A、10.4.0.0/16经B、10.4.8.0/21经C以及默认路由经D。目的地址10.4.13.7应从哪个下一跳转发？",
+    "option_a": "D",
+    "option_b": "B",
+    "option_c": "A",
+    "option_d": "C",
+    "correct_answer": "D",
+    "explanation": "第三条前缀覆盖10.4.8.0至10.4.15.255，同时匹配的三条具体路由中/21最长，因此选C。",
+    "difficulty": "hard",
+    "layer": "网络层",
+    "chapter": "4.3",
+    "section": "划分子网和构造超网",
+    "references": [
+      "最长前缀匹配",
+      "CIDR"
+    ]
+  },
+  {
+    "id": "mcq_practice_010",
+    "text": "某IPv4接口地址是192.0.2.77/27。该子网的定向广播地址是什么？",
+    "option_a": "192.0.2.95",
+    "option_b": "192.0.2.63",
+    "option_c": "192.0.2.127",
+    "option_d": "192.0.2.255",
+    "correct_answer": "A",
+    "explanation": "/27每个地址块有32个地址，77落在64至95之间，将主机位全置1得到95。",
+    "difficulty": "medium",
+    "layer": "网络层",
+    "chapter": "4.3",
+    "section": "划分子网和构造超网",
+    "references": [
+      "广播地址",
+      "子网划分"
+    ]
+  },
+  {
+    "id": "mcq_practice_011",
+    "text": "某网络在传输首个数据分组前沿途建立映射；后续分组携带短标识，交换节点按映射表转发。该服务采用什么方式？",
+    "option_a": "虚电路交换",
+    "option_b": "源路由广播",
+    "option_c": "独立数据报转发",
+    "option_d": "以太网泛洪",
+    "correct_answer": "A",
+    "explanation": "建立阶段形成沿途的逻辑连接状态，短标识用于在各跳查找相应的转发映射。",
+    "difficulty": "medium",
+    "layer": "网络层",
+    "chapter": "4.1",
+    "section": "网络层提供的两种服务",
+    "references": [
+      "虚电路"
+    ]
+  },
+  {
+    "id": "mcq_practice_012",
+    "text": "路由器收到一个需要转发的普通IPv4单播分组，其TTL为1。在允许发送ICMP差错报告时，路由器应怎样处理？",
+    "option_a": "丢弃分组并返回ICMP超时报文",
+    "option_b": "改为广播转发",
+    "option_c": "将TTL重置为64并转发",
+    "option_d": "原样继续转发",
+    "correct_answer": "A",
+    "explanation": "转发时TTL递减至0，路由器丢弃分组，通常向源主机返回ICMP时间超过消息。",
+    "difficulty": "basic",
+    "layer": "网络层",
+    "chapter": "4.4",
+    "section": "网际控制报文协议 ICMP",
+    "references": [
+      "TTL",
+      "ICMP"
+    ]
+  },
+  {
+    "id": "mcq_practice_013",
+    "text": "TCP发送方的拥塞窗口为20 KB，接收方通告窗口为12 KB，已有8 KB数据发出且尚未确认。窗口均保持不变时，最多还能发送多少新数据？",
+    "option_a": "4 KB",
+    "option_b": "8 KB",
+    "option_c": "12 KB",
+    "option_d": "20 KB",
+    "correct_answer": "A",
+    "explanation": "有效窗口为min(20,12)＝12 KB，扣除已在途的8 KB，还可发送4 KB。",
+    "difficulty": "medium",
+    "layer": "传输层",
+    "chapter": "5.7",
+    "section": "TCP的流量控制",
+    "references": [
+      "流量控制",
+      "滑动窗口"
+    ]
+  },
+  {
+    "id": "mcq_practice_014",
+    "text": "停止等待协议中，一个数据帧到达接收方，但其确认丢失。为避免重传帧造成重复交付，接收方应检查什么？",
+    "option_a": "链路长度",
+    "option_b": "帧的发送时延",
+    "option_c": "应用端口号",
+    "option_d": "帧的序号",
+    "correct_answer": "D",
+    "explanation": "发送方超时后会重传同一序号的帧。接收方通过序号识别重复帧，并可再次确认。",
+    "difficulty": "medium",
+    "layer": "传输层",
+    "chapter": "5.4",
+    "section": "可靠传输的工作原理",
+    "references": [
+      "停止等待协议"
+    ]
+  },
+  {
+    "id": "mcq_practice_015",
+    "text": "一条已建立的TCP连接中，某段序号为7001，携带300字节数据且未置SYN或FIN。若数据按序到达，接收方下一次累计确认号是多少？",
+    "option_a": "7001",
+    "option_b": "7300",
+    "option_c": "7302",
+    "option_d": "7301",
+    "correct_answer": "D",
+    "explanation": "本段占用7001至7300号字节，累计确认号表示下一期待的字节序号，即7301。",
+    "difficulty": "hard",
+    "layer": "传输层",
+    "chapter": "5.5",
+    "section": "TCP 报文段的首部格式",
+    "references": [
+      "TCP首部格式"
+    ]
+  },
+  {
+    "id": "mcq_practice_016",
+    "text": "应用向UDP提交两个独立报文，接收端缓冲区足够，两个报文均正常送达。UDP对报文边界作何处理？",
+    "option_a": "保留两个数据报各自的边界",
+    "option_b": "按固定长度重新划分报文",
+    "option_c": "按接收端拥塞窗口重组",
+    "option_d": "合成一个连续字节流",
+    "correct_answer": "A",
+    "explanation": "UDP提供面向报文的服务，每次提交的数据形成独立数据报，保留报文边界。",
+    "difficulty": "basic",
+    "layer": "传输层",
+    "chapter": "5.2",
+    "section": "用户数据报协议 UDP",
+    "references": [
+      "UDP"
+    ]
+  },
+  {
+    "id": "mcq_practice_017",
+    "text": "管理员希望让www.example.test作为另一个主机名的别名，地址由目标名称的记录维护。应为别名配置哪类DNS记录？",
+    "option_a": "PTR",
+    "option_b": "MX",
+    "option_c": "CNAME",
+    "option_d": "NS",
+    "correct_answer": "C",
+    "explanation": "CNAME把别名指向规范名称，解析器继续解析目标名称以取得地址。",
+    "difficulty": "medium",
+    "layer": "应用层",
+    "chapter": "6.1",
+    "section": "域名系统 DNS",
+    "references": [
+      "DNS记录类型"
+    ]
+  },
+  {
+    "id": "mcq_practice_018",
+    "text": "浏览器以If-None-Match发起条件GET，服务器确认资源的ETag未变化。正常情况下应返回哪个状态码？",
+    "option_a": "201",
+    "option_b": "404",
+    "option_c": "304",
+    "option_d": "502",
+    "correct_answer": "C",
+    "explanation": "条件验证表明缓存副本仍有效，服务器用304响应，使客户端可以复用已有表示。",
+    "difficulty": "basic",
+    "layer": "应用层",
+    "chapter": "6.4",
+    "section": "万维网 WWW",
+    "references": [
+      "HTTP状态码"
+    ]
+  },
+  {
+    "id": "mcq_practice_019",
+    "text": "客户端首次获取IPv4地址，已收到一个或多个DHCPOFFER。按典型DORA流程，它下一步发送哪种消息来表明选择？",
+    "option_a": "DHCPACK",
+    "option_b": "DHCPDISCOVER",
+    "option_c": "DHCPREQUEST",
+    "option_d": "DHCPRELEASE",
+    "correct_answer": "C",
+    "explanation": "客户端用DHCPREQUEST标识所选服务器和请求地址，随后由服务器确认或拒绝。",
+    "difficulty": "medium",
+    "layer": "应用层",
+    "chapter": "6.6",
+    "section": "动态主机配置协议 DHCP",
+    "references": [
+      "DHCP",
+      "DHCP DORA过程"
+    ]
+  },
+  {
+    "id": "mcq_practice_020",
+    "text": "用户能够通过IMAP读取收件箱，但邮件服务器无法向其他域投递邮件。排查服务器间投递时，应优先检查哪种应用协议？",
+    "option_a": "POP3",
+    "option_b": "SMTP",
+    "option_c": "HTTP",
+    "option_d": "IMAP",
+    "correct_answer": "B",
+    "explanation": "服务器之间的邮件投递使用SMTP。IMAP用于客户端访问和管理服务器上的邮件。",
+    "difficulty": "medium",
+    "layer": "应用层",
+    "chapter": "6.5",
+    "section": "电子邮件",
+    "references": [
+      "邮件系统架构",
+      "SMTP"
+    ]
+  },
+  {
+    "id": "mcq_practice_021",
+    "text": "接收方要验证软件发布者对安装包所做的数字签名。已获得可信的发布者公钥，应使用哪把密钥验证？",
+    "option_a": "接收方私钥",
+    "option_b": "发布者公钥",
+    "option_c": "发布者私钥",
+    "option_d": "接收方公钥",
+    "correct_answer": "B",
+    "explanation": "发布者使用自己的私钥签名，接收方使用已确认归属的发布者公钥验证。",
+    "difficulty": "basic",
+    "layer": "网络安全",
+    "chapter": "7.3",
+    "section": "数字签名",
+    "references": [
+      "数字签名"
+    ]
+  },
+  {
+    "id": "mcq_practice_022",
+    "text": "通信双方共享一把秘密密钥，需要验证消息完整性和来源。下列哪种做法能满足这一要求？",
+    "option_a": "附上报文明文的CRC",
+    "option_b": "附上未加密钥的报文长度",
+    "option_c": "对报文进行Base64编码",
+    "option_d": "计算并验证带密钥的HMAC",
+    "correct_answer": "D",
+    "explanation": "HMAC把共享密钥和消息一起用于计算鉴别码，验证方可检查消息是否来自持钥方并检测修改。",
+    "difficulty": "medium",
+    "layer": "网络安全",
+    "chapter": "7.4",
+    "section": "鉴别",
+    "references": [
+      "报文鉴别码"
+    ]
+  },
+  {
+    "id": "mcq_practice_023",
+    "text": "浏览器访问portal.example.test时收到一张由受信CA签发且在有效期内的证书，但其域名仅涵盖mail.example.test。应如何处理？",
+    "option_a": "仅检查证书有效期后接受",
+    "option_b": "将mail自动视为portal的别名",
+    "option_c": "改用证书序列号作为域名",
+    "option_d": "因目标主机名不匹配而拒绝验证",
+    "correct_answer": "D",
+    "explanation": "除验证签名链和有效期外，还须验证证书声明的名称覆盖实际访问的主机名。",
+    "difficulty": "medium",
+    "layer": "网络安全",
+    "chapter": "7.6",
+    "section": "互联网使用的安全协议",
+    "references": [
+      "证书链验证",
+      "TLS"
+    ]
+  },
+  {
+    "id": "mcq_practice_024",
+    "text": "存储设备故障使授权用户暂时无法访问课程资料。恢复后经校验内容完好，也没有信息泄露。直接受影响的是哪一项目标？",
+    "option_a": "机密性",
+    "option_b": "可用性",
+    "option_c": "来源鉴别",
+    "option_d": "完整性",
+    "correct_answer": "B",
+    "explanation": "授权用户在需要时无法取得资源，直接受损的是可用性。内容完好和未泄露分别与完整性和机密性有关。",
+    "difficulty": "basic",
+    "layer": "网络安全",
+    "chapter": "7.1",
+    "section": "网络安全概述",
+    "references": [
+      "网络安全目标"
+    ]
+  }
+]
