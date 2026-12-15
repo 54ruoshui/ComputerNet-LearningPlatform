@@ -1,0 +1,283 @@
+{
+  "mcq_1c65474c": {
+    "targets": [
+      "CSMA/CD"
+    ]
+  },
+  "mcq_435fdf2b": {
+    "targets": [
+      "拥塞控制",
+      "滑动窗口",
+      "流量控制"
+    ]
+  },
+  "mcq_970db8e6": {
+    "targets": [
+      "CSMA/CD"
+    ]
+  },
+  "mcq_d9c2cfd7": {
+    "targets": [
+      "子网划分",
+      "广播地址"
+    ]
+  },
+  "mcq_f0a216b8": {
+    "targets": [
+      "DNS",
+      "端口号"
+    ]
+  },
+  "mcq_fe75cdbd": {
+    "targets": [
+      "LLC子层"
+    ]
+  },
+  "mcq_import_1": {
+    "targets": [],
+    "coverage_gap": "三网融合"
+  },
+  "mcq_import_10": {
+    "targets": [],
+    "coverage_gap": "客户-服务器架构与可用性"
+  },
+  "mcq_import_111": {
+    "targets": [
+      "Ethernet V2帧格式"
+    ]
+  },
+  "mcq_import_132": {
+    "targets": [],
+    "coverage_gap": "虚电路逐连接状态与互联网设计取舍"
+  },
+  "mcq_import_138": {
+    "targets": [
+      "OSPF"
+    ]
+  },
+  "mcq_import_172": {
+    "targets": [
+      "DHCP Snooping"
+    ]
+  },
+  "mcq_import_184": {
+    "targets": [
+      "LLC子层"
+    ]
+  },
+  "mcq_import_2": {
+    "targets": [],
+    "coverage_gap": "互联网连通性与共享"
+  },
+  "mcq_import_3": {
+    "targets": [],
+    "coverage_gap": "CHINANET"
+  },
+  "mcq_import_37": {
+    "targets": [
+      "字节填充",
+      "PPP帧格式"
+    ]
+  },
+  "mcq_import_4": {
+    "targets": [],
+    "coverage_gap": "互联网发展史"
+  },
+  "mcq_import_5": {
+    "targets": [],
+    "coverage_gap": "ISP 的定义"
+  },
+  "mcq_import_61": {
+    "targets": [
+      "组播"
+    ]
+  },
+  "mcq_import_64": {
+    "targets": [
+      "VPN"
+    ]
+  },
+  "mcq_import_7": {
+    "targets": [],
+    "coverage_gap": "IETF 与 ISOC 的职责"
+  },
+  "mcq_import_84": {
+    "targets": [
+      "TCP Reno拥塞控制",
+      "TCP Tahoe拥塞控制"
+    ]
+  },
+  "mcq_import_9": {
+    "targets": [
+      "路由器"
+    ],
+    "exclude_reason": "历史错题和当前图谱的题干不同，题号被复用"
+  },
+  "mcq_import_94": {
+    "targets": [
+      "HTTP状态码"
+    ]
+  },
+  "trans_q3": {
+    "targets": [
+      "拥塞控制"
+    ]
+  },
+  "app_q35": {
+    "targets": [
+      "反向代理"
+    ]
+  },
+  "app_q15": {
+    "targets": [
+      "WebSocket"
+    ]
+  },
+  "net_ext_q14": {
+    "targets": [
+      "BGP",
+      "路径向量算法"
+    ]
+  },
+  "dll_q7": {
+    "targets": [
+      "以太网帧格式",
+      "Ethernet V2帧格式"
+    ]
+  },
+  "dll_q26": {
+    "targets": [
+      "PPPoE"
+    ]
+  },
+  "app_q6": {
+    "targets": [
+      "HTTP方法"
+    ]
+  },
+  "app_q33": {
+    "targets": [
+      "gRPC",
+      "RESTful API"
+    ]
+  },
+  "sec_q20": {
+    "targets": [
+      "纵深防御"
+    ]
+  },
+  "app_q3": {
+    "targets": [
+      "Cookie",
+      "Session"
+    ]
+  },
+  "trans_q13": {
+    "targets": [
+      "SYN Cookie防御",
+      "SYN Flood攻击"
+    ]
+  },
+  "phy_q21": {
+    "targets": [
+      "T1/E1载波"
+    ]
+  },
+  "app_q17": {
+    "targets": [
+      "CORS",
+      "CSP"
+    ]
+  },
+  "app_q16": {
+    "targets": [
+      "Telnet与SSH对比",
+      "SSH",
+      "Telnet"
+    ]
+  },
+  "app_q30": {
+    "targets": [
+      "DNS安全"
+    ]
+  },
+  "dll_q24": {
+    "targets": [
+      "集线器",
+      "交换机"
+    ]
+  },
+  "dll_q4": {
+    "targets": [
+      "VLAN"
+    ]
+  },
+  "sec_q11": {
+    "targets": [
+      "重放攻击"
+    ]
+  },
+  "trans_q7": {
+    "targets": [
+      "TIME_WAIT状态"
+    ]
+  },
+  "sec_q6": {
+    "targets": [
+      "Diffie-Hellman密钥交换"
+    ]
+  },
+  "dll_q2": {
+    "targets": [
+      "ARP"
+    ]
+  },
+  "trans_q22": {
+    "targets": [
+      "TCP SACK"
+    ]
+  },
+  "phy_q20": {
+    "targets": [
+      "物理层接口特性"
+    ]
+  },
+  "dll_q25": {
+    "targets": [
+      "以太网信道利用率"
+    ]
+  },
+  "phy_q27": {
+    "targets": [
+      "无源光网络"
+    ]
+  },
+  "net_ext_q15": {
+    "targets": [
+      "IP分片与重组"
+    ]
+  },
+  "app_q10": {
+    "targets": [
+      "DHCP DORA过程",
+      "DHCP"
+    ]
+  },
+  "dll_q10": {
+    "targets": [
+      "STP",
+      "RSTP",
+      "MSTP"
+    ]
+  },
+  "trans_q2": {
+    "targets": [
+      "三次握手"
+    ]
+  },
+  "net_ext_q6": {
+    "targets": [
+      "DHCP DORA过程"
+    ]
+  }
+}

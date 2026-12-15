@@ -1,0 +1,1470 @@
+{
+  "model": "text-embedding-v3",
+  "results": [
+    {
+      "id": "mcq_1c65474c",
+      "question": "下列MAC协议中，属于随机访问协议的是（ ）。",
+      "wrong": true,
+      "targets": [
+        "CSMA/CD"
+      ],
+      "keywords": "MAC协议 随机访问协议",
+      "keywords_top5": [
+        "MAC地址",
+        "QUIC",
+        "直通交换",
+        "报文鉴别码",
+        "ARP"
+      ],
+      "keywords_rank": null,
+      "full_top5": [
+        "QUIC",
+        "IPSec",
+        "DHCP",
+        "MAC地址",
+        "直通交换"
+      ],
+      "full_rank": null
+    },
+    {
+      "id": "mcq_435fdf2b",
+      "question": "主机甲和主机乙新建TCP连接。甲的拥塞控制初始阈值为32KB，MSS=1KB。乙分配16KB接收缓存。乙每收到一个段都发确认，但数据存入缓存后不被上层取走。则经过4个RTT后甲的发送窗口是（ ）。",
+      "wrong": true,
+      "targets": [
+        "拥塞控制",
+        "TCP"
+      ],
+      "keywords": "TCP 拥塞控制 初始阈值 MSS 接收缓存 确认 RTT 发送窗口",
+      "keywords_top5": [
+        "拥塞控制",
+        "TCP Tahoe拥塞控制",
+        "TCP Cubic拥塞控制",
+        "TCP BBR拥塞控制",
+        "流量控制"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "拥塞控制",
+        "TCP Cubic拥塞控制",
+        "TCP Tahoe拥塞控制",
+        "TCP BBR拥塞控制",
+        "流量控制"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "mcq_970db8e6",
+      "question": "以下技术不属于物理层的是？",
+      "wrong": true,
+      "targets": [
+        "频分复用",
+        "CSMA/CD"
+      ],
+      "keywords": "物理层 OSI参考模型 网络协议分层",
+      "keywords_top5": [
+        "以太网物理层标准",
+        "物理层接口特性",
+        "IS-IS",
+        "防火墙体系结构",
+        "Ethernet"
+      ],
+      "keywords_rank": null,
+      "full_top5": [
+        "物理层接口特性",
+        "以太网物理层标准",
+        "MAC子层",
+        "中继器",
+        "LLC子层"
+      ],
+      "full_rank": null
+    },
+    {
+      "id": "mcq_d9c2cfd7",
+      "question": "某主机的IP地址为180.80.77.55，子网掩码为255.255.252.0。若该主机向其所在子网发送广播分组，则目的地址可以是（ ）。",
+      "wrong": true,
+      "targets": [
+        "子网掩码",
+        "广播地址",
+        "子网划分"
+      ],
+      "keywords": "IP地址 子网掩码 子网 广播分组 广播地址 目的地址",
+      "keywords_top5": [
+        "广播地址",
+        "子网掩码",
+        "子网划分",
+        "主机地址",
+        "网络地址"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "广播地址",
+        "主机地址",
+        "特殊IP地址",
+        "网络地址",
+        "子网掩码"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "mcq_f0a216b8",
+      "question": "DNS协议使用的传输层端口号是（ ）。",
+      "wrong": true,
+      "targets": [
+        "TCP",
+        "UDP",
+        "DNS"
+      ],
+      "keywords": "DNS协议 传输层 端口号",
+      "keywords_top5": [
+        "DNS",
+        "端口号",
+        "UDP应用协议",
+        "TLS",
+        "DNS解析过程"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "端口号",
+        "DNS",
+        "UDP应用协议",
+        "DNS解析过程",
+        "TLS"
+      ],
+      "full_rank": 2
+    },
+    {
+      "id": "mcq_fe75cdbd",
+      "question": "【2022-33】在ISO/OSI参考模型中，实现两个相邻结点间流量控制功能的是？",
+      "wrong": true,
+      "targets": [
+        "流量控制"
+      ],
+      "keywords": "ISO/OSI参考模型 相邻结点 流量控制 数据链路层",
+      "keywords_top5": [
+        "LLC子层",
+        "MAC子层",
+        "数据通信系统模型",
+        "IS-IS",
+        "封装成帧"
+      ],
+      "keywords_rank": null,
+      "full_top5": [
+        "TCP Cubic拥塞控制",
+        "流量控制",
+        "TCP Tahoe拥塞控制",
+        "滑动窗口",
+        "隐藏终端问题"
+      ],
+      "full_rank": 2
+    },
+    {
+      "id": "mcq_import_1",
+      "question": "三网融合中的「三网」指的是哪三种网络？",
+      "wrong": true,
+      "targets": [
+        "双绞线",
+        "光纤",
+        "曼彻斯特编码"
+      ],
+      "keywords": "三网融合 电信网 广播电视网 互联网",
+      "keywords_top5": [
+        "光纤同轴混合网",
+        "以太网宽带接入",
+        "网线",
+        "IP",
+        "路由聚合"
+      ],
+      "keywords_rank": null,
+      "full_top5": [
+        "路由聚合",
+        "光配线网",
+        "三层交换机",
+        "链路聚合",
+        "网线"
+      ],
+      "full_rank": null
+    },
+    {
+      "id": "mcq_import_10",
+      "question": "以下关于C/S（客户-服务器）方式的描述，错误的是？",
+      "wrong": true,
+      "targets": [
+        "带宽",
+        "三次握手",
+        "TCP"
+      ],
+      "keywords": "C/S 客户-服务器 客户端 服务器",
+      "keywords_top5": [
+        "隐藏终端问题",
+        "RTS/CTS机制",
+        "CSRF攻击",
+        "CSMA/CD",
+        "SC连接器"
+      ],
+      "keywords_rank": null,
+      "full_top5": [
+        "CSRF攻击",
+        "隐藏终端问题",
+        "CORS",
+        "CSP",
+        "CSMA/CD"
+      ],
+      "full_rank": null
+    },
+    {
+      "id": "mcq_import_111",
+      "question": "Ethernet V2帧格式中，类型/长度字段的值大于多少时表示类型（上层协议标识）？",
+      "wrong": true,
+      "targets": [
+        "MAC地址格式",
+        "Ethernet V2帧格式",
+        "Ethernet"
+      ],
+      "keywords": "Ethernet V2 帧格式 类型/长度字段 上层协议标识 EtherType",
+      "keywords_top5": [
+        "Ethernet V2帧格式",
+        "以太网帧格式",
+        "Ethernet",
+        "HDLC帧格式",
+        "VDSL2"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "Ethernet V2帧格式",
+        "以太网帧格式",
+        "VLAN标记",
+        "HDLC帧格式",
+        "VDSL2"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "mcq_import_132",
+      "question": "为什么虚电路服务不适合互联网的核心设计哲学？",
+      "wrong": true,
+      "targets": [
+        "MPLS",
+        "路由器",
+        "IP"
+      ],
+      "keywords": "虚电路 互联网 核心设计哲学 分组交换 无连接 尽力而为 端到端原则 网络层 路由器 状态 可扩展性 鲁棒性 拥塞控制 服务质量",
+      "keywords_top5": [
+        "路由环路",
+        "防火墙体系结构",
+        "纵深防御",
+        "零信任架构",
+        "TCP BBR拥塞控制"
+      ],
+      "keywords_rank": null,
+      "full_top5": [
+        "零信任架构",
+        "负载均衡",
+        "TCP BBR拥塞控制",
+        "社会工程学",
+        "静态路由"
+      ],
+      "full_rank": null
+    },
+    {
+      "id": "mcq_import_138",
+      "question": "OSPF协议中，DR（指定路由器）和BDR（备份指定路由器）的作用是什么？",
+      "wrong": true,
+      "targets": [
+        "OSPF LSA类型",
+        "OSPF区域划分",
+        "OSPF"
+      ],
+      "keywords": "OSPF DR BDR 指定路由器 备份指定路由器 LSA 邻接关系 广播网络 链路状态数据库",
+      "keywords_top5": [
+        "OSPF LSA类型",
+        "OSPF区域划分",
+        "Dijkstra算法",
+        "LDAP",
+        "OSPF"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "OSPF区域划分",
+        "BFD",
+        "OSPF",
+        "Dijkstra算法",
+        "策略路由"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "mcq_import_172",
+      "question": "DHCP Snooping的安全机制解决什么问题？",
+      "wrong": true,
+      "targets": [
+        "DHCP DORA过程",
+        "DHCP Snooping",
+        "DHCP"
+      ],
+      "keywords": "DHCP Snooping DHCP DHCP 服务器 DHCP 欺骗 DHCP 饿死攻击 信任端口 非信任端口 DHCP 报文 MAC 地址绑定 IP-MAC 绑定 ARP 欺骗 IP 源地址欺骗 VLAN DHCP 中继 DHCP 选项 82",
+      "keywords_top5": [
+        "DHCP Snooping",
+        "ARP欺骗",
+        "DHCP",
+        "DNS安全",
+        "TCP伪首部"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "DHCP Snooping",
+        "DHCP",
+        "DNS安全",
+        "DHCP DORA过程",
+        "ARP欺骗"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "mcq_import_184",
+      "question": "数据链路层提供的三种基本服务是什么？",
+      "wrong": true,
+      "targets": [
+        "透明传输",
+        "封装成帧"
+      ],
+      "keywords": "数据链路层 无确认无连接服务 有确认无连接服务 面向连接服务 帧 确认 连接",
+      "keywords_top5": [
+        "封装成帧",
+        "透明传输",
+        "LLC子层",
+        "帧",
+        "证书链验证"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "MAC子层",
+        "LLC子层",
+        "链路聚合",
+        "数据通信系统模型",
+        "透明传输"
+      ],
+      "full_rank": 5
+    },
+    {
+      "id": "mcq_import_2",
+      "question": "互联网的两个基本特点是什么？",
+      "wrong": true,
+      "targets": [
+        "双绞线",
+        "光纤"
+      ],
+      "keywords": "互联网 计算机网络 连通性 资源共享",
+      "keywords_top5": [
+        "IP",
+        "域名",
+        "网线",
+        "URL",
+        "子网划分"
+      ],
+      "keywords_rank": null,
+      "full_top5": [
+        "IP",
+        "QUIC",
+        "网络安全目标",
+        "HTTP",
+        "以太网宽带接入"
+      ],
+      "full_rank": null
+    },
+    {
+      "id": "mcq_import_3",
+      "question": "中国公用计算机互联网的英文简称是什么？",
+      "wrong": true,
+      "targets": [
+        "奈奎斯特定理"
+      ],
+      "keywords": "中国公用计算机互联网 CHINANET 计算机网络 互联网",
+      "keywords_top5": [
+        "域名",
+        "NAT",
+        "IP",
+        "网络地址",
+        "子网划分"
+      ],
+      "keywords_rank": null,
+      "full_top5": [
+        "PKI",
+        "IP",
+        "QUIC",
+        "域名",
+        "数字证书"
+      ],
+      "full_rank": null
+    },
+    {
+      "id": "mcq_import_37",
+      "question": "PPP协议中，字节填充（字符填充）使用转义字符来区分数据和帧定界符，转义字符的十六进制值是？",
+      "wrong": true,
+      "targets": [
+        "字节填充",
+        "透明传输",
+        "PPP帧格式",
+        "PPP"
+      ],
+      "keywords": "PPP协议 字节填充 字符填充 转义字符 帧定界符 十六进制",
+      "keywords_top5": [
+        "字节填充",
+        "PPP帧格式",
+        "封装成帧",
+        "PPP",
+        "零比特填充"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "字节填充",
+        "PPP帧格式",
+        "封装成帧",
+        "零比特填充",
+        "透明传输"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "mcq_import_4",
+      "question": "互联网发展的三个阶段按照时间顺序排列正确的是？",
+      "wrong": true,
+      "targets": [
+        "排队时延",
+        "传播时延",
+        "MAC地址",
+        "集线器",
+        "交换机"
+      ],
+      "keywords": "互联网 发展阶段 时间顺序 ARPANET TCP/IP 万维网 移动互联网 物联网",
+      "keywords_top5": [
+        "HTTP版本演进",
+        "IP",
+        "HTTP",
+        "无线安全协议",
+        "VPN"
+      ],
+      "keywords_rank": null,
+      "full_top5": [
+        "HTTP版本演进",
+        "QUIC",
+        "路由选路原则",
+        "三次握手",
+        "网络安全目标"
+      ],
+      "full_rank": null
+    },
+    {
+      "id": "mcq_import_5",
+      "question": "ISP的全称和中文含义是什么？",
+      "wrong": true,
+      "targets": [
+        "IP地址",
+        "传播时延"
+      ],
+      "keywords": "ISP Internet Service Provider 互联网服务提供商",
+      "keywords_top5": [
+        "IP",
+        "IMAP",
+        "IGP",
+        "路由器",
+        "ICMP"
+      ],
+      "keywords_rank": null,
+      "full_top5": [
+        "IP",
+        "IGP",
+        "IS-IS",
+        "IPSec",
+        "IMAP"
+      ],
+      "full_rank": null
+    },
+    {
+      "id": "mcq_import_61",
+      "question": "IP多播（组播）使用的地址范围是？",
+      "wrong": true,
+      "targets": [
+        "组播",
+        "IGMP",
+        "IP地址"
+      ],
+      "keywords": "IP多播 组播 多播地址 D类地址 IPv4 IPv6 地址范围",
+      "keywords_top5": [
+        "组播",
+        "IPv6地址类型",
+        "IP地址",
+        "IPv6",
+        "特殊IP地址"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "组播",
+        "IPv6地址类型",
+        "特殊IP地址",
+        "广播地址",
+        "IGMP"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "mcq_import_64",
+      "question": "VPN（虚拟专用网）实现安全通信的核心技术是什么？",
+      "wrong": true,
+      "targets": [
+        "GRE",
+        "TLS",
+        "IPSec",
+        "VPN"
+      ],
+      "keywords": "VPN 虚拟专用网 隧道技术 加密 认证 IPsec SSL/TLS 密钥交换 安全通信",
+      "keywords_top5": [
+        "VPN",
+        "TLS",
+        "VLAN",
+        "IPSec",
+        "IP"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "VPN",
+        "VLAN",
+        "IPSec",
+        "WebRTC",
+        "零信任架构"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "mcq_import_7",
+      "question": "互联网标准化工作的核心组织是什么？",
+      "wrong": true,
+      "targets": [
+        "子网掩码",
+        "IP地址"
+      ],
+      "keywords": "互联网标准化 IETF 互联网工程任务组 RFC IESG IAB ISOC W3C ICANN IEEE 802",
+      "keywords_top5": [
+        "IEEE 802.11",
+        "以太网物理层标准",
+        "QUIC",
+        "Ethernet",
+        "吉比特以太网"
+      ],
+      "keywords_rank": null,
+      "full_top5": [
+        "CA认证机构",
+        "PKI",
+        "SONET",
+        "QUIC",
+        "数字证书"
+      ],
+      "full_rank": null
+    },
+    {
+      "id": "mcq_import_84",
+      "question": "TCP Tahoe和TCP Reno在拥塞控制上的主要区别是什么？",
+      "wrong": true,
+      "targets": [
+        "TCP BBR拥塞控制",
+        "TCP Cubic拥塞控制",
+        "TCP Reno拥塞控制",
+        "TCP Tahoe拥塞控制",
+        "拥塞控制",
+        "TCP"
+      ],
+      "keywords": "TCP Tahoe TCP Reno 拥塞控制 慢启动 拥塞避免 快速重传 快速恢复 超时重传 拥塞窗口 ssthresh",
+      "keywords_top5": [
+        "TCP Reno拥塞控制",
+        "TCP Tahoe拥塞控制",
+        "拥塞控制",
+        "TCP Cubic拥塞控制",
+        "TCP BBR拥塞控制"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "TCP Reno拥塞控制",
+        "TCP Tahoe拥塞控制",
+        "TCP Cubic拥塞控制",
+        "拥塞控制",
+        "TCP BBR拥塞控制"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "mcq_import_9",
+      "question": "互联网核心部分和边缘部分的功能划分，以下描述正确的是？",
+      "wrong": true,
+      "targets": [
+        "路由器",
+        "BGP",
+        "OSPF",
+        "RIP"
+      ],
+      "keywords": "互联网核心部分 互联网边缘部分 功能划分 分组交换 路由器 主机 网络边缘 网络核心",
+      "keywords_top5": [
+        "路由器",
+        "网桥",
+        "防火墙体系结构",
+        "数据通信系统模型",
+        "域名"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "LLC子层",
+        "IP",
+        "网络安全目标",
+        "防火墙",
+        "数据通信系统模型"
+      ],
+      "full_rank": null
+    },
+    {
+      "id": "mcq_import_94",
+      "question": "HTTP状态码的分类及含义，以下哪组是正确的？",
+      "wrong": true,
+      "targets": [
+        "HTTP状态码",
+        "HTTP"
+      ],
+      "keywords": "HTTP 状态码 分类 含义",
+      "keywords_top5": [
+        "HTTP状态码",
+        "HTTP头部",
+        "HTTPS",
+        "端口号",
+        "HTTP方法"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "HTTP状态码",
+        "HTTP头部",
+        "HTTP版本演进",
+        "HTTPS",
+        "HTTP方法"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "trans_q3",
+      "question": "TCP的拥塞控制有哪些阶段？",
+      "wrong": false,
+      "targets": [
+        "MSS",
+        "TCP",
+        "拥塞控制"
+      ],
+      "keywords": "TCP 拥塞控制 慢启动 拥塞避免 快重传 快恢复 拥塞窗口 慢启动阈值",
+      "keywords_top5": [
+        "拥塞控制",
+        "TCP Tahoe拥塞控制",
+        "TCP Cubic拥塞控制",
+        "TCP Reno拥塞控制",
+        "TCP BBR拥塞控制"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "拥塞控制",
+        "TCP Cubic拥塞控制",
+        "TCP Tahoe拥塞控制",
+        "TCP BBR拥塞控制",
+        "TCP Reno拥塞控制"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "app_q35",
+      "question": "什么是反向代理？与正向代理有什么区别？",
+      "wrong": false,
+      "targets": [
+        "CDN与缓存策略",
+        "TLS",
+        "HTTP",
+        "负载均衡",
+        "反向代理"
+      ],
+      "keywords": "反向代理 正向代理 代理服务器 客户端 服务器 负载均衡 缓存 SSL终止 隐藏真实服务器 访问控制",
+      "keywords_top5": [
+        "反向代理",
+        "负载均衡",
+        "CSRF攻击",
+        "TLS",
+        "主动攻击"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "反向代理",
+        "代理ARP",
+        "AMI编码",
+        "前向安全性",
+        "主动攻击"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "app_q15",
+      "question": "WebSocket与HTTP有什么区别？WebSocket是如何建立连接的？",
+      "wrong": false,
+      "targets": [
+        "HTTP",
+        "WebSocket"
+      ],
+      "keywords": "WebSocket HTTP 握手 Upgrade 全双工 长连接 TCP 帧 Sec-WebSocket-Key 101 Switching Protocols",
+      "keywords_top5": [
+        "WebSocket",
+        "三次握手",
+        "HTTP版本演进",
+        "交换机",
+        "TLS握手"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "WebSocket",
+        "WebRTC",
+        "HTTP",
+        "HTTPS",
+        "HTTP版本演进"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "net_ext_q14",
+      "question": "BGP的路径向量算法是如何工作的？与OSPF和RIP的算法有什么不同？",
+      "wrong": false,
+      "targets": [
+        "自治系统",
+        "Bellman-Ford算法",
+        "Dijkstra算法",
+        "BGP",
+        "路径向量算法"
+      ],
+      "keywords": "BGP 路径向量算法 OSPF RIP AS_PATH 距离向量 链路状态 路由协议",
+      "keywords_top5": [
+        "路径向量算法",
+        "IGP",
+        "Bellman-Ford算法",
+        "Dijkstra算法",
+        "动态路由"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "路径向量算法",
+        "BGP",
+        "BGP路由属性",
+        "Bellman-Ford算法",
+        "IGP"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "dll_q7",
+      "question": "以太网帧的最小长度和最大长度分别是多少？为什么最小帧长是64字节？",
+      "wrong": false,
+      "targets": [
+        "Ethernet",
+        "CSMA/CD",
+        "以太网帧格式"
+      ],
+      "keywords": "以太网帧 最小帧长 最大帧长 64字节 CSMA/CD 冲突检测 时隙时间 争用期 以太网 帧",
+      "keywords_top5": [
+        "以太网帧格式",
+        "争用期",
+        "帧间最小间隔",
+        "以太网信道利用率",
+        "无效MAC帧"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "以太网帧格式",
+        "帧间最小间隔",
+        "以太网信道利用率",
+        "MTU",
+        "吉比特以太网"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "dll_q26",
+      "question": "PPPoE是什么？它如何实现宽带接入？",
+      "wrong": false,
+      "targets": [
+        "Ethernet",
+        "以太网宽带接入",
+        "PPP",
+        "PPPoE"
+      ],
+      "keywords": "PPPoE 宽带接入 以太网 PPP PPPoE发现阶段 PPPoE会话阶段 PADI PADO PADR PADS PADT Session ID PPPoE报文封装 PPPoE头部 PPPoE载荷 PPPoE MTU PPPoE MSS PPPoE拨号 PPPoE认证 PAP CHAP EAP RADIUS AAA BRAS 宽带远程接入服务器 PPPoE接入服务器 PPPoE客户端 PPPoE中继 PPPoE代理 PPPoE会话 PPPoE连接 PPPoE协议 PPPoE帧 PPPoE标签 PPPoE发现 PPPoE会话建立 PPPoE会话终止 PPPoE心跳 PPPoE保活 PPPoE LCP LCP IPCP NCP PPP协商 链路控制协议 IP控制协议 网络控制协议 PPPoE over Ethernet PPPoE over VLAN PPPoE over ATM PPPoE over PTM PPPoE over GPON PPPoE over EPON PPPoE over xDSL PPPoE over FTTH PPPoE over 光纤 PPPoE over 铜线 PPPoE over 同轴 PPPoE over 无线 PPPoE over 5G PPPoE over LTE PPPoE over CPE PPPoE over 家庭网关 PPPoE over 光猫 PPPoE over ONU PPPoE over OLT PPPoE over BRAS PPPoE over 交换机 PPPoE over 路由器 PPPoE over 防火墙 PPPoE over NAT PPPoE over DHCP PPPoE over IPoE PPPoE over 802.1Q PPPoE over QinQ PPPoE over PPPoE PPPoE over PPP PPPoE over Ethernet II PPPoE over 802.3 PPPoE over LLC PPPoE over SNAP PPPoE over RFC 2516 PPPoE over RFC 4638 PPPoE over RFC 1483 PPPoE over RFC 2684 PPPoE over RFC 1661 PPPoE over RFC 1332 PPPoE over RFC 1334 PPPoE over RFC 1994 PPPoE over RFC 2865 PPPoE over RFC 3748 PPPoE over RFC 5072 PPPoE over RFC 6331 PPPoE over RFC 7042 PPPoE over RFC 826 PPPoE over RFC 894 PPPoE over RFC 1042 PPPoE over RFC 2516 PPPoE over RFC 4638 PPPoE over RFC 1483 PPPoE over RFC 2684 PPPoE over RFC 1661 PPPoE over RFC 1332 PPPoE over RFC 1334 PPPoE over RFC 1994 PPPoE over RFC 2865 PPPoE over RFC 3748 PPPoE over RFC 5072 PPPoE over RFC 6331 PPPoE over RFC 7042 PPPoE over RFC 826 PPPoE over RFC 894 PPPoE over RFC 1042",
+      "keywords_top5": [
+        "PPPoE",
+        "PoE",
+        "PPP",
+        "PPP帧格式",
+        "PAP认证"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "PPPoE",
+        "PoE",
+        "PPP",
+        "以太网宽带接入",
+        "EPON"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "app_q6",
+      "question": "HTTP的GET和POST请求有什么区别？",
+      "wrong": false,
+      "targets": [
+        "RESTful API",
+        "HTTP",
+        "HTTP方法"
+      ],
+      "keywords": "HTTP GET POST 请求方法 请求体 URL参数 幂等性 缓存 状态码 Content-Type",
+      "keywords_top5": [
+        "HTTP方法",
+        "HTTP头部",
+        "HTTP状态码",
+        "HTTP",
+        "RESTful API"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "HTTP方法",
+        "HTTP",
+        "HTTP版本演进",
+        "HTTP头部",
+        "RESTful API"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "app_q33",
+      "question": "gRPC与REST有什么区别？各自的优缺点是什么？",
+      "wrong": false,
+      "targets": [
+        "HTTP",
+        "RESTful API",
+        "HTTP版本演进",
+        "gRPC"
+      ],
+      "keywords": "gRPC REST HTTP/2 Protocol Buffers RPC JSON HTTP 序列化 流式传输 API",
+      "keywords_top5": [
+        "gRPC",
+        "RESTful API",
+        "可靠传输",
+        "RSTP",
+        "RTP"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "gRPC",
+        "RSTP",
+        "VRRP",
+        "GRE",
+        "Kerberos"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "sec_q20",
+      "question": "什么是纵深防御？为什么不能依赖单一安全防线？",
+      "wrong": false,
+      "targets": [
+        "IDS与IPS",
+        "防火墙",
+        "零信任架构",
+        "纵深防御"
+      ],
+      "keywords": "纵深防御 单一安全防线 安全防线 网络安全",
+      "keywords_top5": [
+        "纵深防御",
+        "网络安全目标",
+        "DNS安全",
+        "APT攻击",
+        "防火墙"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "纵深防御",
+        "APT攻击",
+        "前向安全性",
+        "零信任架构",
+        "SYN Cookie防御"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "app_q3",
+      "question": "Cookie和Session有什么区别？",
+      "wrong": false,
+      "targets": [
+        "Session",
+        "Cookie"
+      ],
+      "keywords": "Cookie Session HTTP 无状态 会话 客户端 服务器端 Session ID 状态管理 身份认证",
+      "keywords_top5": [
+        "Session",
+        "Cookie",
+        "HTTP状态码",
+        "SYN Cookie防御",
+        "HTTPS"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "Cookie",
+        "Session",
+        "SYN Cookie防御",
+        "Kerberos",
+        "CORS"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "trans_q13",
+      "question": "什么是SYN Flood攻击？SYN Cookie如何防御？",
+      "wrong": false,
+      "targets": [
+        "TCP",
+        "三次握手",
+        "SYN Cookie防御",
+        "SYN Flood攻击"
+      ],
+      "keywords": "SYN Flood SYN Cookie TCP 三次握手 半连接队列 SYN-ACK ACK 序列号 源IP地址 拒绝服务攻击",
+      "keywords_top5": [
+        "SYN Flood攻击",
+        "SYN Cookie防御",
+        "三次握手",
+        "TCP控制标志位",
+        "四次挥手"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "SYN Cookie防御",
+        "SYN Flood攻击",
+        "CSRF攻击",
+        "DDoS攻击",
+        "主动攻击"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "phy_q21",
+      "question": "T1和E1载波系统的速率分别是多少？如何计算得出？",
+      "wrong": false,
+      "targets": [
+        "时分复用",
+        "PCM",
+        "T1/E1载波"
+      ],
+      "keywords": "T1载波系统 E1载波系统 传输速率 时分复用 PCM 帧结构 时隙 采样率 量化位数 比特率",
+      "keywords_top5": [
+        "T1/E1载波",
+        "时分复用",
+        "码分复用",
+        "同步时分复用",
+        "PCM"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "T1/E1载波",
+        "PDH",
+        "TCP Tahoe拥塞控制",
+        "波特率",
+        "TCP序号回绕"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "app_q17",
+      "question": "什么是CORS？什么是CSP？两者有什么区别？",
+      "wrong": false,
+      "targets": [
+        "XSS攻击",
+        "CSP",
+        "CORS"
+      ],
+      "keywords": "CORS CSP 跨域资源共享 内容安全策略 同源策略 HTTP响应头 Access-Control-Allow-Origin Content-Security-Policy 预检请求 跨域请求 浏览器安全",
+      "keywords_top5": [
+        "CORS",
+        "CSP",
+        "CSRF攻击",
+        "DNS安全",
+        "XSS攻击"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "CORS",
+        "CSP",
+        "CSRF攻击",
+        "IS-IS",
+        "SCTP"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "app_q16",
+      "question": "为什么Telnet被SSH取代了？",
+      "wrong": false,
+      "targets": [
+        "SSH",
+        "Telnet",
+        "Telnet与SSH对比"
+      ],
+      "keywords": "Telnet SSH 明文传输 加密 身份认证 远程登录 网络安全 协议",
+      "keywords_top5": [
+        "SSH",
+        "Telnet与SSH对比",
+        "Telnet",
+        "TLS",
+        "HTTPS"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "Telnet与SSH对比",
+        "SSH",
+        "Telnet",
+        "TLS",
+        "僵尸网络"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "app_q30",
+      "question": "DNSSEC、DoH和DoT分别是什么？它们解决什么问题？",
+      "wrong": false,
+      "targets": [
+        "PKI",
+        "TLS",
+        "DNS",
+        "DNS安全"
+      ],
+      "keywords": "DNSSEC DoH DoT DNS DNS 解析 数字签名 加密传输 DNS 劫持 DNS 缓存投毒 隐私泄露 TLS HTTPS",
+      "keywords_top5": [
+        "DNS安全",
+        "DNS",
+        "TLS",
+        "DDoS攻击",
+        "HTTPS"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "DNS安全",
+        "DNS",
+        "DDoS攻击",
+        "DHCP",
+        "DNS记录类型"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "dll_q24",
+      "question": "集线器和交换机有什么区别？为什么交换机最终取代了集线器？",
+      "wrong": false,
+      "targets": [
+        "冲突域",
+        "CSMA/CD",
+        "交换机",
+        "集线器"
+      ],
+      "keywords": "集线器 交换机 冲突域 广播域 CSMA/CD 全双工 半双工 MAC地址 物理层 数据链路层 共享带宽 独享带宽 以太网",
+      "keywords_top5": [
+        "冲突域",
+        "集线器",
+        "交换机",
+        "MAC子层",
+        "网络适配器"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "集线器",
+        "交换机",
+        "集中器",
+        "网桥",
+        "直通交换"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "dll_q4",
+      "question": "VLAN的作用和实现原理是什么？",
+      "wrong": false,
+      "targets": [
+        "帧",
+        "交换机",
+        "VLAN"
+      ],
+      "keywords": "VLAN 虚拟局域网 广播域 交换机 802.1Q Trunk Access VLAN ID VLAN标签 端口隔离",
+      "keywords_top5": [
+        "VLAN",
+        "VLAN标记",
+        "广播域",
+        "VPN",
+        "IEEE 802.11"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "VLAN",
+        "VPN",
+        "VLAN标记",
+        "链路聚合",
+        "光配线网"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "sec_q11",
+      "question": "什么是重放攻击？有哪些主要的防御方法？",
+      "wrong": false,
+      "targets": [
+        "Kerberos",
+        "实体鉴别",
+        "重放攻击"
+      ],
+      "keywords": "重放攻击 Replay Attack 时间戳 Nonce 随机数 序列号 挑战-响应 Challenge-Response 会话密钥 数字签名 TLS Kerberos 认证协议 消息认证码 MAC 防重放窗口",
+      "keywords_top5": [
+        "重放攻击",
+        "Kerberos",
+        "TCP序号回绕",
+        "选择重传协议",
+        "实体鉴别"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "重放攻击",
+        "主动攻击",
+        "被动攻击",
+        "纵深防御",
+        "中间人攻击"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "trans_q7",
+      "question": "TIME_WAIT状态的作用是什么？为什么等待2MSL？TIME_WAIT过多有什么问题？",
+      "wrong": false,
+      "targets": [
+        "四次挥手",
+        "TCP状态机",
+        "TIME_WAIT状态"
+      ],
+      "keywords": "TIME_WAIT MSL TCP 连接 状态",
+      "keywords_top5": [
+        "TIME_WAIT状态",
+        "TCP状态机",
+        "CLOSE_WAIT状态问题",
+        "TCP保活机制",
+        "四次挥手"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "TIME_WAIT状态",
+        "CLOSE_WAIT状态问题",
+        "排队时延",
+        "处理时延",
+        "TTL"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "sec_q6",
+      "question": "Diffie-Hellman 密钥交换如何在不安全信道上协商共享密钥？它有什么固有缺陷，如何弥补？",
+      "wrong": false,
+      "targets": [
+        "前向安全性",
+        "TLS握手",
+        "中间人攻击",
+        "Diffie-Hellman密钥交换"
+      ],
+      "keywords": "Diffie-Hellman 密钥交换 不安全信道 共享密钥 离散对数问题 中间人攻击 身份认证 数字签名 证书 预共享密钥 椭圆曲线 Diffie-Hellman 前向保密",
+      "keywords_top5": [
+        "Diffie-Hellman密钥交换",
+        "非对称加密",
+        "数字信封",
+        "前向安全性",
+        "对称加密"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "Diffie-Hellman密钥交换",
+        "TLS握手",
+        "前向安全性",
+        "数字信封",
+        "非对称加密"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "dll_q2",
+      "question": "ARP协议的工作原理是什么？",
+      "wrong": false,
+      "targets": [
+        "帧",
+        "MAC地址",
+        "ARP"
+      ],
+      "keywords": "ARP协议 IP地址 MAC地址 地址解析 ARP缓存 ARP请求 ARP应答 广播 单播 局域网",
+      "keywords_top5": [
+        "ARP",
+        "代理ARP",
+        "RARP",
+        "免费ARP",
+        "ARP欺骗"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "ARP",
+        "代理ARP",
+        "RARP",
+        "免费ARP",
+        "ARP欺骗"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "trans_q22",
+      "question": "TCP SACK选择性确认的工作原理是什么？与传统确认有什么区别？",
+      "wrong": false,
+      "targets": [
+        "TCP",
+        "可靠传输",
+        "TCP选项字段",
+        "TCP SACK"
+      ],
+      "keywords": "TCP SACK 选择性确认 累积确认 重传 丢包 拥塞控制 滑动窗口 序列号 TCP选项",
+      "keywords_top5": [
+        "TCP SACK",
+        "TCP选项字段",
+        "拥塞控制",
+        "TCP Tahoe拥塞控制",
+        "流量控制"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "TCP SACK",
+        "延迟确认",
+        "端口扫描",
+        "TCP Reno拥塞控制",
+        "TCP选项字段"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "phy_q20",
+      "question": "物理层接口的四大特性是什么？分别举例说明。",
+      "wrong": false,
+      "targets": [
+        "RS-232",
+        "DCE",
+        "DTE",
+        "物理层接口特性"
+      ],
+      "keywords": "物理层 接口 机械特性 电气特性 功能特性 规程特性",
+      "keywords_top5": [
+        "物理层接口特性",
+        "以太网物理层标准",
+        "EIA-530",
+        "吉比特以太网",
+        "DCE"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "物理层接口特性",
+        "以太网物理层标准",
+        "MAC子层",
+        "电离层反射",
+        "防火墙体系结构"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "dll_q25",
+      "question": "以太网的信道利用率由什么决定？参数a的意义是什么？",
+      "wrong": false,
+      "targets": [
+        "Ethernet",
+        "CSMA/CD",
+        "争用期",
+        "以太网信道利用率"
+      ],
+      "keywords": "以太网 信道利用率 参数a 争用期 往返时延 帧发送时间 CSMA/CD 冲突检测",
+      "keywords_top5": [
+        "以太网信道利用率",
+        "争用期",
+        "CSMA/CD",
+        "以太网帧格式",
+        "快速以太网"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "以太网信道利用率",
+        "香农定理",
+        "以太网宽带接入",
+        "增强六类线",
+        "信道"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "phy_q27",
+      "question": "PON网络由哪些组件构成？上行和下行的数据传输方式有何不同？",
+      "wrong": false,
+      "targets": [
+        "光配线网",
+        "光分路器",
+        "光网络单元",
+        "光线路终端",
+        "无源光网络"
+      ],
+      "keywords": "PON OLT ONU ODN 分光器 上行 下行 TDMA 广播 WDM",
+      "keywords_top5": [
+        "光分路器",
+        "光配线网",
+        "光网络单元",
+        "光线路终端",
+        "无源光网络"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "无源光网络",
+        "EPON",
+        "光配线网",
+        "PoE",
+        "光分路器"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "net_ext_q15",
+      "question": "一个IP数据报总长度为4000字节（含20字节首部），需要通过MTU=800字节的链路。如何分片？写出每个分片的详细信息。",
+      "wrong": false,
+      "targets": [
+        "IPv4首部格式",
+        "MTU",
+        "IP分片与重组"
+      ],
+      "keywords": "IP数据报 分片 MTU 首部 偏移量 MF标志",
+      "keywords_top5": [
+        "IP分片与重组",
+        "MTU",
+        "IPv4首部格式",
+        "差分曼彻斯特编码",
+        "帧"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "IP分片与重组",
+        "IPv4首部格式",
+        "MTU",
+        "TCP报文段与UDP数据报",
+        "MSS"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "app_q10",
+      "question": "DHCP的工作原理是什么？DORA过程是怎样的？",
+      "wrong": false,
+      "targets": [
+        "DHCP"
+      ],
+      "keywords": "DHCP DORA Discover Offer Request Acknowledge IP地址 租约 DHCP服务器 DHCP客户端 广播 中继代理",
+      "keywords_top5": [
+        "DHCP DORA过程",
+        "DHCP",
+        "DHCP Snooping",
+        "DHCPv6",
+        "DAI"
+      ],
+      "keywords_rank": 2,
+      "full_top5": [
+        "DHCP DORA过程",
+        "DHCP",
+        "DHCPv6",
+        "DHCP Snooping",
+        "DAI"
+      ],
+      "full_rank": 2
+    },
+    {
+      "id": "dll_q10",
+      "question": "STP、RSTP和MSTP有什么区别？",
+      "wrong": false,
+      "targets": [
+        "VLAN",
+        "MSTP",
+        "RSTP",
+        "STP"
+      ],
+      "keywords": "STP RSTP MSTP 生成树协议 快速生成树协议 多生成树协议 端口状态 收敛时间 VLAN 实例 根桥 BPDU",
+      "keywords_top5": [
+        "MSTP",
+        "RSTP",
+        "STP",
+        "UDP应用协议",
+        "SCTP"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "MSTP",
+        "RSTP",
+        "SMTP",
+        "STP",
+        "SCTP"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "trans_q2",
+      "question": "TCP三次握手的过程和原因是什么？",
+      "wrong": false,
+      "targets": [
+        "TCP",
+        "三次握手"
+      ],
+      "keywords": "TCP 三次握手 SYN ACK 序列号 连接建立 可靠传输 全双工",
+      "keywords_top5": [
+        "三次握手",
+        "TCP控制标志位",
+        "SYN Flood攻击",
+        "TCP SACK",
+        "四次挥手"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "三次握手",
+        "四次挥手",
+        "TLS握手",
+        "CHAP认证",
+        "TCP SACK"
+      ],
+      "full_rank": 1
+    },
+    {
+      "id": "net_ext_q6",
+      "question": "DHCP的DORA过程是怎样的？详细描述每一步。",
+      "wrong": false,
+      "targets": [
+        "IP地址",
+        "DHCP",
+        "DHCP DORA过程"
+      ],
+      "keywords": "DHCP DORA Discover Offer Request Acknowledge DHCP服务器 DHCP客户端 IP地址 租约 广播 中继代理",
+      "keywords_top5": [
+        "DHCP DORA过程",
+        "DHCP",
+        "DHCP Snooping",
+        "DHCPv6",
+        "DAI"
+      ],
+      "keywords_rank": 1,
+      "full_top5": [
+        "DHCP DORA过程",
+        "DHCP",
+        "DHCPv6",
+        "DHCP Snooping",
+        "DAI"
+      ],
+      "full_rank": 1
+    }
+  ]
+}
