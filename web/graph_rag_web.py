@@ -161,16 +161,20 @@ app.include_router(settings.router)
 
 # ==================== 启动入口 ====================
 
-def main():
+def serve(host: str, port: int, debug: bool):
     import uvicorn
-    s = get_settings()
-    logger.info("启动 GraphRAG Web 应用", host=s.web_host, port=s.web_port, debug=s.debug)
+    logger.info("启动 GraphRAG Web 应用", host=host, port=port, debug=debug)
     uvicorn.run(
         "web.graph_rag_web:app",
-        host=s.web_host,
-        port=s.web_port,
-        reload=s.debug,
+        host=host,
+        port=port,
+        reload=debug,
     )
+
+
+def main():
+    s = get_settings()
+    serve(s.web_host, s.web_port, s.debug)
 
 
 if __name__ == '__main__':

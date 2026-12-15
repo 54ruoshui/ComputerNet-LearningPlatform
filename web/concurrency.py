@@ -14,8 +14,6 @@ from src.settings import get_settings
 
 logger = structlog.get_logger(__name__)
 
-_ACQUIRE_POLL_INTERVAL = 0.2  # 异步等待的轮询间隔（秒）
-
 # LLM 闸门占满时的统一 503 文案（query/dashboard/teacher/exam 分析共用）
 GATE_BUSY_MESSAGE = "当前查询人数较多，请稍后重试"
 
@@ -24,6 +22,8 @@ class LLMConcurrencyGate:
     def __init__(self, max_concurrency: int, queue_timeout: float):
         self._semaphore = threading.BoundedSemaphore(max_concurrency)
         self._queue_timeout = queue_timeout
+        self._waiters_lock = threading.Lock()
+        self._waiters = set()
 
     def acquire(self, timeout: float | None = None) -> bool:
         """同步获取（def 路由在线程池里阻塞等待），超时返回 False。"""
@@ -33,21 +33,39 @@ class LLMConcurrencyGate:
         return self._semaphore.acquire(timeout=effective)
 
     async def acquire_async(self, timeout: float | None = None) -> bool:
-        """异步获取：非阻塞轮询，不占用线程池线程。"""
+        """异步获取：由释放操作唤醒，不占用线程池线程。"""
         effective = self._queue_timeout if timeout is None else timeout
         loop = asyncio.get_running_loop()
         deadline = loop.time() + effective
-        while True:
+        ready = asyncio.Event()
+        waiter = (loop, ready)
+        with self._waiters_lock:
             if self._semaphore.acquire(blocking=False):
                 return True
-            if effective <= 0 or loop.time() >= deadline:
+            if effective <= 0:
                 return False
-            await asyncio.sleep(_ACQUIRE_POLL_INTERVAL)
+            self._waiters.add(waiter)
+        try:
+            while (remaining := deadline - loop.time()) > 0:
+                try:
+                    await asyncio.wait_for(ready.wait(), remaining)
+                except asyncio.TimeoutError:
+                    return False
+                ready.clear()
+                if loop.time() < deadline and self._semaphore.acquire(blocking=False):
+                    return True
+            return False
+        finally:
+            with self._waiters_lock:
+                self._waiters.discard(waiter)
 
     def release(self):
         """释放；超量释放说明获取/释放不配对，记日志不抛出（避免拖垮请求）。"""
         try:
-            self._semaphore.release()
+            with self._waiters_lock:
+                self._semaphore.release()
+                for loop, ready in self._waiters:
+                    loop.call_soon_threadsafe(ready.set)
         except ValueError:
             logger.error("并发闸门超量释放（acquire/release 不配对）")
 

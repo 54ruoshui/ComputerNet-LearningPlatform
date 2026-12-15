@@ -24,7 +24,10 @@ EOF
   exit 0
 fi
 
-command -v sqlite3 >/dev/null || { echo "错误：需要 sqlite3 命令（apt install sqlite3 / brew install sqlite）" >&2; exit 1; }
+if ! [[ "$KEEP" =~ ^[1-9][0-9]*$ ]]; then
+  echo "错误：AIGC_BACKUP_KEEP 必须是正整数" >&2
+  exit 1
+fi
 
 STAMP="$(date +%Y%m%d_%H%M%S)"
 WORK_DIR="$(mktemp -d)"
@@ -33,18 +36,34 @@ SNAP_DIR="$WORK_DIR/snapshot"
 mkdir -p "$SNAP_DIR"
 
 # 1. SQLite 在线快照（.backup 走备份 API，对 WAL 库安全；不要在运行时裸拷 db 文件）
-for db in data/memory/graphrag_checkpoints.db data/memory/mastery.db; do
-  src="$PROJECT_ROOT/$db"
-  if [[ -f "$src" ]]; then
-    sqlite3 "$src" ".backup '$SNAP_DIR/$(basename "$db")'"
-    echo "已快照 $db"
-  else
-    echo "跳过（不存在）: $db"
-  fi
-done
+cd "$PROJECT_ROOT"
+python3 - "$SNAP_DIR" <<'PYTHON'
+import sqlite3
+import sys
+from contextlib import closing
+from pathlib import Path
+
+from src.settings import get_settings
+
+settings = get_settings()
+sources = {}
+if settings.memory_backend == "sqlite":
+    sources["graphrag_checkpoints.db"] = Path(settings.sqlite_db_path)
+mastery = Path("data/memory/mastery.db")
+if mastery.exists():
+    sources["mastery.db"] = mastery
+
+for name, source in sources.items():
+    if not source.is_file():
+        sys.exit(f"缺少待备份数据库: {source}")
+    uri = source.resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True)) as db:
+        with closing(sqlite3.connect(Path(sys.argv[1]) / name)) as snapshot:
+            db.backup(snapshot)
+    print(f"已快照 {source}")
+PYTHON
 
 # 2. 静态数据（题库 JSON / 图谱源数据 / 试卷 / quiz 存储）
-cd "$PROJECT_ROOT"
 rsync -a --relative data/layers data/exam_papers data/mcq_*.json data/quiz "$SNAP_DIR/" 2>/dev/null || {
   # 无 rsync 时退回 tar 直取
   tar -cf - data/layers data/exam_papers data/mcq_*.json data/quiz 2>/dev/null | tar -xf - -C "$SNAP_DIR"
@@ -57,7 +76,7 @@ tar -czf "$ARCHIVE" -C "$SNAP_DIR" .
 echo "已生成 $ARCHIVE ($(du -h "$ARCHIVE" | cut -f1))"
 
 # 4. 轮转：只保留最近 KEEP 份
-ls -1t "$BACKUP_DIR"/aigc_backup_*.tar.gz 2>/dev/null | tail -n "+$((KEEP + 1))" | while read -r old; do
+ls -1t "$BACKUP_DIR"/aigc_backup_*.tar.gz 2>/dev/null | awk -v keep="$KEEP" 'NR > keep' | while read -r old; do
   rm -f "$old"
   echo "已轮转删除 $old"
 done

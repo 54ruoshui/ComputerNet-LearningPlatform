@@ -3,7 +3,6 @@
 GraphRAG系统启动脚本
 """
 
-import sys
 import argparse
 
 from src.settings import get_settings
@@ -30,19 +29,14 @@ def main():
 
     if args.mode == 'web':
         print("启动GraphRAG Web界面 (FastAPI + LangGraph + 记忆)...")
-        from web.graph_rag_web import main
+        from web.graph_rag_web import serve
 
         print(f"访问地址: http://localhost:{port}")
         print(f"API 文档: http://localhost:{port}/docs")
         print("按 Ctrl+C 停止服务器")
 
-        import os
-        os.environ['WEB_HOST'] = host
-        os.environ['WEB_PORT'] = str(port)
-        os.environ['DEBUG'] = str(debug).lower()
-
         try:
-            main()
+            serve(host, port, debug)
         except KeyboardInterrupt:
             print("\n服务器已停止")
 
